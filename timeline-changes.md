@@ -117,3 +117,4 @@
 - 2026-11-28: Medals for league-only events (chess) from their final table; official final placings (event_placings) for events with only a final table, starting with Connect Four.
 - 2026-11-28: EA FC: Alvin into the final v Emmanuel; 3rd-place match Show v Damisi.
 - 2026-11-28: Mortal Kombat (women): official placings (gold Y5, silver Y4, bronze Y3), unplayed fixtures cancelled; placings now override final results so medals can't double-count.
+- 2026-11-28: Connect Four's 10 unplayed fixtures cancelled (its result is the official placings).

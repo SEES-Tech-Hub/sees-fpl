@@ -148,3 +148,16 @@ describe("official placings (Mortal Kombat women)", () => {
     expect(open[0].n).toBe(0);
   });
 });
+
+describe("Connect Four after its placings", () => {
+  it("has no fixtures left showing as upcoming, and keeps its medals", async () => {
+    const { rows } = await db.query<{ n: number }>(`
+      select count(*)::int as n from public.fixtures f join public.events e on e.id = f.event_id
+      where e.slug = 'board-games-connect-four' and f.status <> 'cancelled'`);
+    expect(rows[0].n).toBe(0);
+    const { rows: medals } = await db.query<{ n: number }>(`
+      select count(*)::int as n from public.event_medals m join public.events e on e.id = m.event_id
+      where e.slug = 'board-games-connect-four'`);
+    expect(medals[0].n).toBe(3);
+  });
+});
