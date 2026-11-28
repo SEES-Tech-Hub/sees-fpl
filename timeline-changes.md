@@ -118,3 +118,4 @@
 - 2026-11-28: EA FC: Alvin into the final v Emmanuel; 3rd-place match Show v Damisi.
 - 2026-11-28: Mortal Kombat (women): official placings (gold Y5, silver Y4, bronze Y3), unplayed fixtures cancelled; placings now override final results so medals can't double-count.
 - 2026-11-28: Connect Four's 10 unplayed fixtures cancelled (its result is the official placings).
+- 2026-11-28: Draughts: official placings (gold Y5, silver Y4, bronze Y3), unplayed fixtures cancelled. Scrabble: 5 finished matches entered; the rest on another date.
