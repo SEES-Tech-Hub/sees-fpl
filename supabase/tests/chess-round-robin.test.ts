@@ -130,3 +130,21 @@ describe("official placings (Connect Four)", () => {
     ]);
   });
 });
+
+describe("official placings (Mortal Kombat women)", () => {
+  it("give the announced medals and cancel the unplayed fixtures", async () => {
+    const { rows } = await db.query<{ medal: string; year: number }>(`
+      select m.medal, t.year from public.event_medals m
+      join public.events e on e.id = m.event_id join public.teams t on t.id = m.team_id
+      where e.slug = 'mortal-kombat-women' order by m.place`);
+    expect(rows).toEqual([
+      { medal: "gold", year: 5 },
+      { medal: "silver", year: 4 },
+      { medal: "bronze", year: 3 },
+    ]);
+    const { rows: open } = await db.query<{ n: number }>(`
+      select count(*)::int as n from public.fixtures f join public.events e on e.id = f.event_id
+      where e.slug = 'mortal-kombat-women' and f.status <> 'cancelled'`);
+    expect(open[0].n).toBe(0);
+  });
+});

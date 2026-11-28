@@ -116,3 +116,4 @@
 - 2026-11-28: Chess rounds 2-5 entered from the organisers' scoresheet (no bye points, matching their final table). EA FC rebuilt as played: two groups of five, single-match semis and a final, results from the commentary.
 - 2026-11-28: Medals for league-only events (chess) from their final table; official final placings (event_placings) for events with only a final table, starting with Connect Four.
 - 2026-11-28: EA FC: Alvin into the final v Emmanuel; 3rd-place match Show v Damisi.
+- 2026-11-28: Mortal Kombat (women): official placings (gold Y5, silver Y4, bronze Y3), unplayed fixtures cancelled; placings now override final results so medals can't double-count.
