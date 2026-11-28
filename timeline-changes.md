@@ -115,3 +115,4 @@
 - 2026-11-28: Connect Four is best of three: 3 boards (migration `20261128130828_connect_four_best_of_three.sql`), so officials can record a deciding third game. The console's End match unlocks once the boards left can't change the result, so 2–0 needs no Board 3 ("Not needed"; "Not played" on the match page); the other board games still need every board. A match already ended at 1–1 is reopened by voiding its Full time in Admin → Fixtures, then Board 3 is recorded (Bolu).
 - 2026-11-28: Chess rounds 2-5 entered from the organisers' scoresheet (no bye points, matching their final table). EA FC rebuilt as played: two groups of five, single-match semis and a final, results from the commentary.
 - 2026-11-28: Medals for league-only events (chess) from their final table; official final placings (event_placings) for events with only a final table, starting with Connect Four.
+- 2026-11-28: EA FC: Alvin into the final v Emmanuel; 3rd-place match Show v Damisi.
