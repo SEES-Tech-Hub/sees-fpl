@@ -1401,6 +1401,7 @@ export type Database = {
       }
       sports: {
         Row: {
+          championship_multiplier: number
           id: string
           name: string
           result_format: Database["public"]["Enums"]["result_format"]
@@ -1408,6 +1409,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          championship_multiplier?: number
           id?: string
           name: string
           result_format: Database["public"]["Enums"]["result_format"]
@@ -1415,6 +1417,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          championship_multiplier?: number
           id?: string
           name?: string
           result_format?: Database["public"]["Enums"]["result_format"]

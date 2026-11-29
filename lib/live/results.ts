@@ -13,6 +13,7 @@ import {
 } from "./results-rows";
 import type { EventStandingRow, MedalRow, MedalTableRow, RaceResultRow, SetScore } from "./types";
 import type { ChampionshipProgress } from "./race";
+import type { ChampionshipRules } from "./championship-rules";
 
 // Live scores: results for every format except football's own table, and the
 // overall championship. Worked out in the database when read (views in
@@ -103,6 +104,26 @@ export const getMedalTable = cache(async (): Promise<MedalTableRow[]> => {
     .order("team_year", { ascending: true });
   if (error) queryFailed("the medal table", error);
   return mapRows(data, toMedalTableRow);
+});
+
+/**
+ * How the championship is scored, for the championship page's explainer.
+ * Null if it can't be read (for example before the multiplier column exists),
+ * so the page still shows everything else.
+ */
+export const getChampionshipRules = cache(async (): Promise<ChampionshipRules | null> => {
+  const supabase = createPublicClient();
+  const [settings, sports] = await Promise.all([
+    supabase.from("championship_settings").select("rank_by, gold_points, silver_points, bronze_points").maybeSingle(),
+    supabase.from("sports").select("slug, name, championship_multiplier").gt("championship_multiplier", 1),
+  ]);
+  if (settings.error || sports.error || !settings.data) return null;
+  const s = settings.data;
+  return {
+    rankBy: s.rank_by === "points" ? "points" : "medals",
+    points: { gold: s.gold_points, silver: s.silver_points, bronze: s.bronze_points },
+    multipliers: Object.fromEntries((sports.data ?? []).map((x) => [x.slug, { name: x.name, multiplier: x.championship_multiplier }])),
+  };
 });
 
 /** How far the festival has got: events decided out of all, and its first and last match. */

@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { ChevronDown, Crown } from "lucide-react";
 import { YearCrest } from "@/components/brand/year-crest";
 import { EmptyState } from "@/components/brand/empty-state";
+import { medalPoints, type ChampionshipRules } from "@/lib/live/championship-rules";
 import type { MedalWin } from "@/lib/live/medal-wins";
 import type { MedalTableRow, TeamSummary } from "@/lib/live/types";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,16 @@ function TeamCell({ team }: { team: TeamSummary }) {
   );
 }
 
-export function MedalTable({ rows, wins }: { rows: MedalTableRow[]; wins?: Record<string, MedalWin[]> }) {
+export function MedalTable({
+  rows,
+  wins,
+  rules,
+}: {
+  rows: MedalTableRow[];
+  wins?: Record<string, MedalWin[]>;
+  /** The scoring rules: with them, each medal in a year's list shows its points. */
+  rules?: ChampionshipRules | null;
+}) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   if (rows.length === 0) return <EmptyState art="trophy" title="No medals yet" description="The race for the championship starts with the first results." />;
   const byPoints = rows[0].rankBy === "points";
@@ -99,7 +109,7 @@ export function MedalTable({ rows, wins }: { rows: MedalTableRow[]; wins?: Recor
                 {isOpen && (
                   <motion.tr layout id={panelId} className="border-b border-border bg-muted last:border-b-0">
                     <td colSpan={6} className="px-3 py-3">
-                      <MedalWins team={r.team} wins={wins[r.team.id] ?? []} />
+                      <MedalWins team={r.team} wins={wins[r.team.id] ?? []} rules={byPoints ? rules : null} />
                     </td>
                   </motion.tr>
                 )}
@@ -108,7 +118,19 @@ export function MedalTable({ rows, wins }: { rows: MedalTableRow[]; wins?: Recor
           })}
         </tbody>
       </table>
-      {wins && <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Tap a year to see where its medals came from.</p>}
+      {wins && (
+        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          Tap a year to see where its medals came from.
+          {rules && (
+            <>
+              {" "}
+              <a href="#scoring" className="font-semibold text-foreground underline underline-offset-4">
+                How it&apos;s scored
+              </a>
+            </>
+          )}
+        </p>
+      )}
     </section>
   );
 }
@@ -116,7 +138,7 @@ export function MedalTable({ rows, wins }: { rows: MedalTableRow[]; wins?: Recor
 const MEDAL_NAME = { gold: "Gold", silver: "Silver", bronze: "Bronze" } as const;
 
 /** One year's medals, by colour, each with the sport (and athlete) it was won by. */
-function MedalWins({ team, wins }: { team: TeamSummary; wins: MedalWin[] }) {
+function MedalWins({ team, wins, rules }: { team: TeamSummary; wins: MedalWin[]; rules?: ChampionshipRules | null }) {
   if (wins.length === 0) return <p className="text-sm text-muted-foreground">No medals for {team.name} yet.</p>;
   return (
     <div className="flex flex-col gap-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
@@ -133,7 +155,8 @@ function MedalWins({ team, wins }: { team: TeamSummary; wins: MedalWin[] }) {
             </span>
             <ul className="flex min-w-0 flex-1 flex-col gap-1">
               {these.map((w, i) => (
-                <li key={`${w.eventId}-${w.athleteName ?? ""}-${i}`} className="text-sm leading-snug">
+                <li key={`${w.eventId}-${w.athleteName ?? ""}-${i}`} className="flex items-baseline gap-2 text-sm leading-snug">
+                  <span className="min-w-0 flex-1">
                   {w.sportSlug ? (
                     <Link href={`/sports/${w.sportSlug}`} className="font-semibold underline-offset-4 hover:underline">
                       {w.label}
@@ -142,6 +165,12 @@ function MedalWins({ team, wins }: { team: TeamSummary; wins: MedalWin[] }) {
                     <span className="font-semibold">{w.label}</span>
                   )}
                   {w.athleteName && <span className="text-muted-foreground"> · {w.athleteName}</span>}
+                  </span>
+                  {rules && (
+                    <span className="shrink-0 font-heading text-xs font-bold text-secondary-foreground tabular-nums">
+                      +{medalPoints(rules, w.medal, w.sportSlug)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
