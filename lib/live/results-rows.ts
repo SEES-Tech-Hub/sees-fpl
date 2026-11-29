@@ -84,9 +84,11 @@ export function toRaceResultRow(row: Tables<"race_results">): RaceResultRow | nu
 
 export function toMedalRow(row: Tables<"event_medals">): MedalRow | null {
   const medal = toMedal(row.medal);
-  if (!medal || !row.event_id || !row.fixture_id || !row.team_id || row.place === null) return null;
+  if (!medal || !row.event_id || !row.team_id || row.place === null) return null;
   return {
     eventId: row.event_id,
+    // Null for an event decided by official placings that has no matches.
+    // The medal still counts in the medal table, so it's kept.
     fixtureId: row.fixture_id,
     medal,
     place: row.place,

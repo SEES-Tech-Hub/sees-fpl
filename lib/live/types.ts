@@ -527,7 +527,8 @@ export type Medal = "gold" | "silver" | "bronze";
 /** A medal won in an event. athleteName is set for individual races. */
 export type MedalRow = {
   eventId: string;
-  fixtureId: string;
+  /** The match it was decided in; null for an event with official placings and no matches. */
+  fixtureId: string | null;
   medal: Medal;
   place: number;
   teamId: string;

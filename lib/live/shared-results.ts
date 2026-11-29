@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { getChampionshipProgress, getMedalTable } from "./results";
+import { medalWinsByTeam } from "./medal-wins";
+import { getSports } from "./public-pages";
+import { getAllMedals, getChampionshipProgress, getMedalTable } from "./results";
 import { liveTags } from "./tags";
 
 // The medal table and the championship progress, as the home and
@@ -14,6 +16,19 @@ export async function sharedMedalTable() {
   cacheLife({ stale: 60, revalidate: 60, expire: 600 });
   cacheTag(liveTags.standings);
   return getMedalTable();
+}
+
+/**
+ * Each year's medals and the sport each came from (the championship page's
+ * medal table, opened up). Same lifetime and tag as the medal table, so the
+ * two refresh together; both are read from event_medals, so they agree.
+ */
+export async function sharedMedalWins() {
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+  cacheTag(liveTags.standings);
+  const [medals, sports] = await Promise.all([getAllMedals(), getSports()]);
+  return medalWinsByTeam(medals, sports);
 }
 
 export async function sharedChampionshipProgress() {
