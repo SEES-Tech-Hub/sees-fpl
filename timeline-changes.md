@@ -121,3 +121,4 @@
 - 2026-11-28: Draughts: official placings (gold Y5, silver Y4, bronze Y3), unplayed fixtures cancelled. Scrabble: 5 finished matches entered; the rest on another date.
 - 2026-11-29: The championship page's medal table: tap a year to see each of its medals and the sport (and athlete) it came from. Read from `event_medals`, the same view the medal table counts, joined with the sports catalogue in the app, so no migration; refreshes with the medal table. Tables → Championship is unchanged (it links to the page) (Bolu).
 - 2026-11-30: eFootball rebuilt as played (single-match knockout, bronze Y5, final Sharafa v Manuel to play). Free Fire added as a new mobile games event with its results (gold Y3, silver Y4, bronze Y1).
+- 2026-11-30: Championship scored as the officials asked: gold 5, silver 3, bronze 1, team sports (football, basketball, volleyball, handball) ×3, ranked on points; explainer and per-medal points on /championship. (Tayo)

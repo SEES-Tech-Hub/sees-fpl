@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { medalWinsByTeam } from "./medal-wins";
 import { getSports } from "./public-pages";
-import { getAllMedals, getChampionshipProgress, getMedalTable } from "./results";
+import { getAllMedals, getChampionshipProgress, getChampionshipRules, getMedalTable } from "./results";
 import { liveTags } from "./tags";
 
 // The medal table and the championship progress, as the home and
@@ -29,6 +29,14 @@ export async function sharedMedalWins() {
   cacheTag(liveTags.standings);
   const [medals, sports] = await Promise.all([getAllMedals(), getSports()]);
   return medalWinsByTeam(medals, sports);
+}
+
+/** The scoring rules (points per medal, team sports ×3). Same tag, so a rule change shows with the table. */
+export async function sharedChampionshipRules() {
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  cacheTag(liveTags.standings);
+  return getChampionshipRules();
 }
 
 export async function sharedChampionshipProgress() {
