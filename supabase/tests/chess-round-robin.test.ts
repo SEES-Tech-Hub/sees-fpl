@@ -197,3 +197,54 @@ describe("Draughts placings and Scrabble results", () => {
     expect(medals[0].n).toBe(0);
   });
 });
+
+describe("eFootball as played", () => {
+  it("has the single-match knockout, bronze for Year 5, and the final waiting", async () => {
+    const { rows } = await db.query<{ tie: string; status: string; home: string; hs: number | null; as: number | null; away: string }>(`
+      select f.tie, f.status::text as status, f.home_entrant as home, f.home_score as hs, f.away_score as as, f.away_entrant as away
+      from public.fixtures f join public.events e on e.id = f.event_id
+      where e.slug = 'mobile-games-efootball' order by f.kickoff_at, f.tie`);
+    expect(rows.map((r) => `${r.tie} ${r.home} ${r.hs ?? "-"}-${r.as ?? "-"} ${r.away} ${r.status}`)).toEqual([
+      "Q1 hm zeek 4-12 Cr7 full_time",
+      "Q2 Pedri 11-2 Oluwadamilola full_time",
+      "QF1 Mutech 5-7 Sharafa full_time",
+      "QF2 Newton Lawal 6-3 Cr7 full_time",
+      "QF3 Manuel 5-2 Pedri full_time",
+      "QF4 Alvin 6-7 D'l Angelo full_time",
+      "SF1 Newton Lawal 3-10 Sharafa full_time",
+      "SF2 D'l Angelo 5-7 Manuel full_time",
+      "3rd D'l Angelo 1-3 Newton Lawal full_time",
+      "Final Sharafa --- Manuel scheduled",
+    ]);
+    const { rows: medals } = await db.query<{ medal: string; year: number }>(`
+      select m.medal, t.year from public.event_medals m join public.events e on e.id = m.event_id
+      join public.teams t on t.id = m.team_id where e.slug = 'mobile-games-efootball'`);
+    expect(medals).toEqual([{ medal: "bronze", year: 5 }]);
+  });
+});
+
+describe("Free Fire", () => {
+  it("is a mobile games event with its six matches and medals Y3, Y4, Y1", async () => {
+    const { rows } = await db.query<{ tie: string; home: number; hs: number | null; as: number | null; away: number; status: string }>(`
+      select f.tie, h.year as home, f.home_score as hs, f.away_score as as, a.year as away, f.status::text as status
+      from public.fixtures f join public.events e on e.id = f.event_id
+      join public.teams h on h.id = f.home_team_id join public.teams a on a.id = f.away_team_id
+      where e.slug = 'mobile-games-free-fire' order by f.kickoff_at, f.tie`);
+    expect(rows.map((r) => `${r.tie} Y${r.home} ${r.hs ?? "-"}-${r.as ?? "-"} Y${r.away} ${r.status}`)).toEqual([
+      "M1 Y1 0-2 Y4 full_time",
+      expect.stringMatching(/^M2 Y2 .* Y5 walkover$/),
+      "SF1 Y1 0-2 Y3 full_time",
+      "SF2 Y2 0-2 Y4 full_time",
+      "3rd Y1 2-1 Y2 full_time",
+      "Final Y3 2-0 Y4 full_time",
+    ]);
+    const { rows: medals } = await db.query<{ medal: string; year: number }>(`
+      select m.medal, t.year from public.event_medals m join public.events e on e.id = m.event_id
+      join public.teams t on t.id = m.team_id where e.slug = 'mobile-games-free-fire' order by m.place`);
+    expect(medals).toEqual([
+      { medal: "gold", year: 3 },
+      { medal: "silver", year: 4 },
+      { medal: "bronze", year: 1 },
+    ]);
+  });
+});
