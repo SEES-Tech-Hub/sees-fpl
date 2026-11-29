@@ -199,7 +199,7 @@ describe("Draughts placings and Scrabble results", () => {
 });
 
 describe("eFootball as played", () => {
-  it("has the single-match knockout, bronze for Year 5, and the final waiting", async () => {
+  it("has the single-match knockout: gold Y5, silver Y4, bronze Y5", async () => {
     const { rows } = await db.query<{ tie: string; status: string; home: string; hs: number | null; as: number | null; away: string }>(`
       select f.tie, f.status::text as status, f.home_entrant as home, f.home_score as hs, f.away_score as as, f.away_entrant as away
       from public.fixtures f join public.events e on e.id = f.event_id
@@ -214,12 +214,20 @@ describe("eFootball as played", () => {
       "SF1 Newton Lawal 3-10 Sharafa full_time",
       "SF2 D'l Angelo 5-7 Manuel full_time",
       "3rd D'l Angelo 1-3 Newton Lawal full_time",
-      "Final Sharafa --- Manuel scheduled",
+      "Final Sharafa 2-4 Manuel full_time",
     ]);
     const { rows: medals } = await db.query<{ medal: string; year: number }>(`
       select m.medal, t.year from public.event_medals m join public.events e on e.id = m.event_id
-      join public.teams t on t.id = m.team_id where e.slug = 'mobile-games-efootball'`);
-    expect(medals).toEqual([{ medal: "bronze", year: 5 }]);
+      join public.teams t on t.id = m.team_id where e.slug = 'mobile-games-efootball' order by m.place`);
+    expect(medals).toEqual([{ medal: "gold", year: 5 }, { medal: "silver", year: 4 }, { medal: "bronze", year: 5 }]);
+  });
+
+  it("records the final only once", async () => {
+    await rerunMigration(db, "20261129235118_efootball_final.sql");
+    const { rows } = await db.query<{ n: number }>(
+      "select count(*)::int as n from public.match_events where fixture_id = '4fb36384-1805-4144-b6b1-6af14bd96478' and voided_at is null",
+    );
+    expect(rows[0].n).toBe(3);
   });
 });
 
