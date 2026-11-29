@@ -79,6 +79,20 @@ export const getEventMedals = cache(async (eventId: string): Promise<MedalRow[]>
   return mapRows(data, toMedalRow);
 });
 
+/**
+ * Every medal won so far, from the same view the medal table counts
+ * (event_medals), so each year's list always adds up to its row there.
+ */
+export const getAllMedals = cache(async (): Promise<MedalRow[]> => {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("event_medals")
+    .select("event_id, fixture_id, medal, place, team_id, athlete_name")
+    .order("place", { ascending: true });
+  if (error) queryFailed("medals", error);
+  return mapRows(data, toMedalRow);
+});
+
 /** The overall championship: every year, ranked by the admin's setting (medals or points). */
 export const getMedalTable = cache(async (): Promise<MedalTableRow[]> => {
   const supabase = createPublicClient();

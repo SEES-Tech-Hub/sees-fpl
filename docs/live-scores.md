@@ -56,6 +56,7 @@ console button
 | `lib/live/commands.ts`, `errors.ts`, `stats-rows.ts`, `results-rows.ts` | Request checking, error mapping, row mapping (internal) | — |
 | `lib/live/*.test.ts` | Unit tests: `pnpm test` | — |
 | `lib/live/reactions.ts`, `components/live/reactions.tsx` | Live reactions on the match page: [Live reactions](#live-reactions-27-nov) | — |
+| `lib/live/medal-wins.ts` | Where each year's medals came from (the championship page's medal table, opened up) | Anywhere |
 
 ---
 
@@ -542,6 +543,7 @@ Football works end to end on the database side: `match_events` and `lineups`, th
 - Sets: points, closing sets, match end, set scores. Head-to-head: score and result. Races: entrants, results, publishing, heats into finals.
 - Group tables for every sport, knockout fill for the best-loser, semi-final, final and third-place layout.
 - Medals per event and the medal table, ranked by medals or points (an admin setting).
+- On /championship each year in the medal table opens to list its medals with the sport (and athlete) each came from. `getAllMedals` reads `event_medals`, the view the medal table counts, so the lists always add up to the row; `medalWinsByTeam` joins it with the sports catalogue in the app (no new view, no migration), cached with the medal table (`sharedMedalWins`, `liveTags.standings`).
 
 Still to do: a load check for 1,000 viewers at the final (moving hot paths from postgres changes to Realtime broadcast if needed), and a results export for the admin.
 

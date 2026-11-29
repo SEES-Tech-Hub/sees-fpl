@@ -156,6 +156,12 @@ describe("medals", () => {
     expect(toMedalRow({ ...row, medal: "tin" })).toBeNull();
   });
 
+  it("keeps a medal with no match (official placings), since the medal table counts it", () => {
+    const row: Tables<"event_medals"> = { event_id: EVENT, fixture_id: null, medal: "gold", place: 1, team_id: TEAM, athlete_name: null };
+    expect(toMedalRow(row)).toMatchObject({ eventId: EVENT, fixtureId: null, medal: "gold" });
+    expect(toMedalRow({ ...row, team_id: null })).toBeNull();
+  });
+
   it("maps a medal-table row", () => {
     expect(
       toMedalTableRow({

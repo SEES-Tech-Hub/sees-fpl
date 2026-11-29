@@ -5,11 +5,12 @@ import { ChampionshipStrip } from "@/components/live/championship-strip";
 import { MedalTowers } from "@/components/live/medal-towers";
 import { RaceShare } from "@/components/live/race-share";
 import { MedalTable } from "@/components/live/medal-table";
-import { sharedChampionshipProgress, sharedMedalTable } from "@/lib/live/shared-results";
+import { sharedChampionshipProgress, sharedMedalTable, sharedMedalWins } from "@/lib/live/shared-results";
 import { pageMeta } from "@/lib/seo";
 
 // The race for the championship: the race track, the medal towers and the
-// medal table, with the share sheet. Shared links land here.
+// medal table, with the share sheet. Shared links land here. Each year in the
+// medal table opens to show where its medals came from.
 
 export const metadata = pageMeta({
   title: "The championship",
@@ -33,14 +34,14 @@ export default function ChampionshipPage() {
 
 async function Championship() {
   await connection();
-  const [rows, progress] = await Promise.all([sharedMedalTable(), sharedChampionshipProgress()]);
+  const [rows, progress, wins] = await Promise.all([sharedMedalTable(), sharedChampionshipProgress(), sharedMedalWins()]);
   const now = requestTime();
   return (
     <>
       <ChampionshipStrip rows={rows} progress={progress} now={now} link={false} share={<RaceShare />} />
       <div className="flex flex-col gap-4 px-4 lg:px-0">
         <MedalTowers rows={rows} />
-        <MedalTable rows={rows} />
+        <MedalTable rows={rows} wins={wins} />
       </div>
     </>
   );
