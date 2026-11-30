@@ -124,3 +124,4 @@
 - 2026-11-30: Championship scored as the officials asked: gold 5, silver 3, bronze 1, team sports (football, basketball, volleyball, handball) ×3, ranked on points; explainer and per-medal points on /championship. (Tayo)
 - 2026-11-30: eFootball final entered: Manuel (Y5) 4–2 Sharafa (Y4); gold Year 5, silver Year 4. (Tayo)
 - 2026-11-30: Call of Duty Mobile (Y3, Y2, Y1) and Mortal Kombat (men) (Fiyin Y3, Demola Y4, Rahman Y5) placings; athletes' names on placings, MK women names added. (Tayo)
+- 2026-11-30: Mortal Kombat (men) corrected: silver Year 2 (not Year 4). (Tayo)
