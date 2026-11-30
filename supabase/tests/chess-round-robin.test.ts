@@ -285,3 +285,31 @@ describe("Call of Duty Mobile and Mortal Kombat placings", () => {
     expect(await medals("mortal-kombat-men")).toEqual(["gold Y3 Fiyin", "silver Y2", "bronze Y5 Rahman"]);
   });
 });
+
+describe("basketball walkover Y1 v Y2", () => {
+  const FIXTURE = "7e84032b-ef1b-4834-a3b9-9713761a377f";
+  const MIGRATION = "20261130130137_basketball_walkover_20_0.sql";
+
+  it("turns the console's 3–0 walkover into 20–0, once", async () => {
+    // As in production: the fixture, with the walkover the console recorded.
+    await db.exec(`
+      insert into public.fixtures (id, event_id, stage, kickoff_at, home_team_id, away_team_id)
+      select '${FIXTURE}', e.id, 'group', timestamptz '2026-11-30 12:00:00+00',
+             (select id from public.teams where year = 1), (select id from public.teams where year = 2)
+      from public.events e where e.slug = 'basketball';
+      insert into public.match_events (fixture_id, client_event_id, type, team_id, side, points, occurred_at)
+      values ('${FIXTURE}', gen_random_uuid(), 'walkover', (select id from public.teams where year = 1), 'home', 3,
+              timestamptz '2026-11-30 12:58:04+00');`);
+    const score = async () =>
+      (await db.query<{ s: string }>(`select status::text || ' ' || home_score || '-' || away_score as s from public.fixtures where id = '${FIXTURE}'`)).rows[0]?.s;
+    expect(await score()).toBe("walkover 3-0");
+    await rerunMigration(db, MIGRATION);
+    expect(await score()).toBe("walkover 20-0");
+    await rerunMigration(db, MIGRATION);
+    const { rows } = await db.query<{ n: number }>(
+      `select count(*)::int as n from public.match_events where fixture_id = '${FIXTURE}' and voided_at is null`,
+    );
+    expect(rows[0].n).toBe(1);
+    expect(await score()).toBe("walkover 20-0");
+  });
+});
