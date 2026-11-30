@@ -256,3 +256,30 @@ describe("Free Fire", () => {
     ]);
   });
 });
+
+describe("Call of Duty Mobile and Mortal Kombat placings", () => {
+  const medals = async (slug: string) =>
+    (
+      await db.query<{ medal: string; year: number; athlete: string | null }>(
+        `select m.medal, t.year, m.athlete_name as athlete from public.event_medals m
+         join public.events e on e.id = m.event_id join public.teams t on t.id = m.team_id
+         where e.slug = $1 order by m.place`,
+        [slug],
+      )
+    ).rows.map((r) => `${r.medal} Y${r.year}${r.athlete ? ` ${r.athlete}` : ""}`);
+
+  it("gives the announced medals, with the Mortal Kombat names", async () => {
+    expect(await medals("mobile-games-codm")).toEqual(["gold Y3", "silver Y2", "bronze Y1"]);
+    expect(await medals("mortal-kombat-men")).toEqual(["gold Y3 Fiyin", "silver Y4 Demola", "bronze Y5 Rahman"]);
+    expect(await medals("mortal-kombat-women")).toEqual(["gold Y5 Chi Ife", "silver Y4 Mobolade", "bronze Y3 Temi"]);
+  });
+
+  it("cancels their unplayed fixtures, and is safe to run twice", async () => {
+    await rerunMigration(db, "20261130090922_codm_mk_men_placings.sql");
+    const { rows } = await db.query<{ n: number }>(`
+      select count(*)::int as n from public.fixtures f join public.events e on e.id = f.event_id
+      where e.slug in ('mobile-games-codm', 'mortal-kombat-men') and f.status <> 'cancelled'`);
+    expect(rows[0].n).toBe(0);
+    expect(await medals("mortal-kombat-men")).toHaveLength(3);
+  });
+});
