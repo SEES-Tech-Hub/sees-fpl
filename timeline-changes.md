@@ -130,3 +130,4 @@
 - 2026-12-02: Off Vercel Runtime Cache (quota ran out): shared reads cached in memory with last-good fallback; kickoffs brought forward move the matchday deadline earlier. (Tayo)
 - 2026-12-02: Live polling every 30 s (was 10), one page refresh per change (was two), CDN holds live responses 15 s: stays inside Vercel's free CPU. (Tayo)
 - 2026-12-02: Y2 2–3 Y4 assists, winner time and full time corrected; Y3 5–0 Y1 entered from the officials' sheet. (Tayo)
+- 2026-12-02: Scrabble's last five matches entered; official placings gold Y5, silver Y3, bronze Y2. (Tayo)

@@ -179,22 +179,34 @@ describe("Draughts placings and Scrabble results", () => {
     expect(open[0].n).toBe(0);
   });
 
-  it("enters Scrabble's five finished matches and leaves the rest for later, with no medals yet", async () => {
+  it("enters all ten Scrabble matches and gives the organisers' medals", async () => {
+    // First five from 20261128221721, the last five from 20261202164604.
     const { rows } = await db.query<{ status: string; n: number }>(`
       select f.status::text as status, count(*)::int as n from public.fixtures f join public.events e on e.id = f.event_id
       where e.slug = 'board-games-scrabble' group by 1 order by 1`);
-    expect(rows).toEqual([
-      { status: "full_time", n: 5 },
-      { status: "scheduled", n: 5 },
-    ]);
+    expect(rows).toEqual([{ status: "full_time", n: 10 }]);
+    // Boards won (a draw is half): Y5 7, Y3 6.5, Y2 3, Y4 3, Y1 0.5.
     const { rows: table } = await db.query<{ team_year: number; boards: number }>(`
       select s.team_year, s.score_for / 2.0 as boards from public.event_standings s
-      join public.events e on e.id = s.event_id where e.slug = 'board-games-scrabble' order by s.position, s.team_year`);
-    expect(table.map((r) => [r.team_year, Number(r.boards)])).toEqual([[3, 4.5], [5, 3], [2, 2], [4, 0.5], [1, 0]]);
-    const { rows: medals } = await db.query<{ n: number }>(`
-      select count(*)::int as n from public.event_medals m join public.events e on e.id = m.event_id
-      where e.slug = 'board-games-scrabble'`);
-    expect(medals[0].n).toBe(0);
+      join public.events e on e.id = s.event_id where e.slug = 'board-games-scrabble' order by s.team_year`);
+    expect(table.map((r) => [r.team_year, Number(r.boards)])).toEqual([[1, 0.5], [2, 3], [3, 6.5], [4, 3], [5, 7]]);
+    // Y2 and Y4 tie on the app's points; the organisers' 3-a-win table puts Y2 third.
+    const { rows: medals } = await db.query<{ medal: string; year: number }>(`
+      select m.medal, t.year from public.event_medals m join public.events e on e.id = m.event_id
+      join public.teams t on t.id = m.team_id where e.slug = 'board-games-scrabble' order by m.place`);
+    expect(medals).toEqual([
+      { medal: "gold", year: 5 },
+      { medal: "silver", year: 3 },
+      { medal: "bronze", year: 2 },
+    ]);
+  });
+
+  it("enters the last Scrabble matches only once", async () => {
+    await rerunMigration(db, "20261202164604_scrabble_final.sql");
+    const { rows } = await db.query<{ n: number }>(`
+      select count(*)::int as n from public.match_events m join public.fixtures f on f.id = m.fixture_id
+      join public.events e on e.id = f.event_id where e.slug = 'board-games-scrabble' and m.type = 'full_time' and m.voided_at is null`);
+    expect(rows[0].n).toBe(10);
   });
 });
 
