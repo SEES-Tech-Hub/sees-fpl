@@ -14,6 +14,7 @@
 -- Y3 v Y1 (Year 3 won 5–0): nothing was recorded. From the sheet:
 --   1st half: Joker (assist Azure).
 --   2nd half: Savid (Sam), Anix (Salahu), Joel (Sam), Daniel (Joel).
+--   Man of the match: Salahu.
 --   No times were given: kickoff is set an hour after the scheduled time (as
 --   the earlier match ran an hour late), 25-minute halves, goals spread out in
 --   the order given. Replace with real times if they come.
@@ -125,6 +126,11 @@ begin
 
     insert into public.match_events (fixture_id, client_event_id, type, period, occurred_at)
     values (f2, '9c225c71-80be-435c-be92-6a4cfa8b4615', 'full_time', 'second_half', k2 + interval '55 minutes 5 seconds');
+
+    insert into public.match_events (fixture_id, client_event_id, type, period, team_id, player_id, occurred_at, side)
+    values (f2, 'e81ca076-729a-424e-9c60-0850430dd23e', 'man_of_the_match', 'second_half', y3,
+            (select id from public.players where team_id = y3 and display_name = 'Salahu'),
+            k2 + interval '56 minutes', 'home');
   end if;
 end;
 $$;

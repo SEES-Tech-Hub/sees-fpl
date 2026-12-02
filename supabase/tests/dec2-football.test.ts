@@ -104,5 +104,11 @@ describe("2 Dec football corrections", () => {
     ]);
     const { rows } = await db.query<{ n: number }>("select count(*)::int as n from public.lineups where fixture_id = $1", [F2]);
     expect(rows[0].n).toBe(8);
+    const motm = await db.query<{ name: string }>(
+      `select p.display_name as name from public.match_events e join public.players p on p.id = e.player_id
+       where e.fixture_id = $1 and e.type = 'man_of_the_match' and e.voided_at is null`,
+      [F2],
+    );
+    expect(motm.rows).toEqual([{ name: "Salahu" }]);
   });
 });
