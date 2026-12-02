@@ -13,5 +13,7 @@ export const OG = {
   ribbonShade: "#012a21",
   /** Medals in the race share images (gold is the highlight token, bronze the Year 2 colour). */
   silver: "#a9b4ba",
+  /** Places lost, on the pitch green (the rankings share image). */
+  down: "#ffb4ab",
   team: { 1: "#38bdf8", 2: "#ff7a59", 3: "#a78bfa", 4: "#9be15d", 5: "#f472b6" } as Record<number, string>,
 };

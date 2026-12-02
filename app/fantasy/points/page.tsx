@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { CountUp } from "@/components/fantasy/count-up";
 import { LiveRefresh } from "@/components/fantasy/live-refresh";
+import { MatchdaySwitch, PendingFade, PendingSwap, PendingValue, SwitchMatchday } from "@/components/fantasy/matchday-switch";
 import { CircuitPattern } from "@/components/fantasy/patterns";
 import { PointsView } from "@/components/fantasy/points-view";
+import { RankHistoryCard, RankHistoryTable } from "@/components/fantasy/rank-history";
 import { EmptyState, LoadingPitch, PageHeader } from "@/components/fantasy/states";
-import { getManagerPoints, getMatchdayHistory, getMatchdayState, getPlayers } from "@/lib/fantasy/api";
+import { getManagerPoints, getMatchdayHistory, getMatchdayState, getPlayers, getRankJourney } from "@/lib/fantasy/api";
 import { requireManager } from "@/lib/fantasy/guards";
 import { formatWAT } from "@/lib/fantasy/time";
 import type { ManagerMatchdayPoints } from "@/lib/fantasy/types";
@@ -57,7 +58,7 @@ async function Points({ searchParams }: { searchParams: PageProps<"/fantasy/poin
 
   const requested = Number(params.md);
   const selected = history.find((h) => h.matchdayNumber === requested) ?? history[history.length - 1];
-  const points = await getManagerPoints(user, managerId, selected.matchdayNumber);
+  const [points, journey] = await Promise.all([getManagerPoints(user, managerId, selected.matchdayNumber), getRankJourney(managerId)]);
   const has = new Set(history.map((h) => h.matchdayNumber));
   const href = (n: number) => `/fantasy/points?md=${n}${mine ? "" : `&manager=${managerId}`}`;
   const yearOf = Object.fromEntries(players.map((p) => [p.id, p.teamYear]));
@@ -81,46 +82,24 @@ async function Points({ searchParams }: { searchParams: PageProps<"/fantasy/poin
         title={points?.teamName ?? manager.teamName}
       />
 
-      <nav aria-label="Matchday" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
-        <ul className="flex min-w-max gap-2">
-          {md.matchdays.map((m) => {
-            const active = m.number === selected.matchdayNumber;
-            return (
-              <li key={m.id}>
-                {has.has(m.number) ? (
-                  <Link
-                    href={href(m.number)}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex h-11 items-center rounded-full border border-border px-4 text-sm font-semibold",
-                      active && "border-transparent bg-primary text-primary-foreground",
-                    )}
-                  >
-                    MD{m.number}
-                  </Link>
-                ) : (
-                  <span
-                    aria-disabled
-                    className="flex h-11 items-center rounded-full px-4 text-sm font-semibold text-muted-foreground/60"
-                  >
-                    MD{m.number}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <RankHistoryCard journey={journey} matchdayNumbers={md.matchdays.map((m) => m.number)} />
 
-      {!points ? (
-        <EmptyState art="ball" title="No team that matchday" description="This manager hadn't picked a team by that deadline." />
-      ) : (
-        <>
-          {unfinished && <LiveRefresh />}
-          <PointsHero points={points} live={liveIds.length > 0} />
-          <PointsView points={points} yearOf={yearOf} photoOf={photoOf} liveIds={liveIds} />
-        </>
-      )}
+      <MatchdaySwitch
+        selected={selected.matchdayNumber}
+        pills={md.matchdays.map((m) => ({ number: m.number, href: has.has(m.number) ? href(m.number) : null }))}
+      >
+        {!points ? (
+          <EmptyState art="ball" title="No team that matchday" description="This manager hadn't picked a team by that deadline." />
+        ) : (
+          <>
+            {unfinished && <LiveRefresh />}
+            <PointsHero points={points} live={liveIds.length > 0} />
+            <PointsView points={points} yearOf={yearOf} photoOf={photoOf} liveIds={liveIds} />
+          </>
+        )}
+      </MatchdaySwitch>
+
+      <RankHistoryTable steps={journey.steps} selected={selected.matchdayNumber} />
     </>
   );
 }
@@ -143,30 +122,34 @@ function PointsHero({ points, live }: { points: ManagerMatchdayPoints; live: boo
               Live
             </span>
           )}
-          Matchday {points.matchdayNumber} points
+          Matchday <SwitchMatchday /> points
         </p>
         <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
           <Stat label="Average" value={points.averagePoints} />
-          <CountUp value={points.total} className="font-heading text-score font-bold tabular-nums" />
+          <PendingSwap className="font-heading text-score font-bold" dash="– –">
+            <CountUp value={points.total} className="font-heading text-score font-bold tabular-nums" />
+          </PendingSwap>
           <Stat label="Highest" value={points.highestPoints} />
         </div>
         {now !== null && (
-          <p
-            className={cn(
-              "mx-auto mt-3 inline-flex items-center gap-1 rounded-full bg-brand-foreground/10 px-3 py-1 text-sm font-semibold tabular-nums motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:delay-700 motion-safe:fill-mode-backwards dark:bg-foreground/10",
-            )}
-          >
-            {up && <span aria-hidden>▲</span>}
-            {down && <span aria-hidden>▼</span>}
-            {before !== null ? (
-              <>
-                <span className="sr-only">Overall rank from</span>
-                {fmt.format(before)} → {fmt.format(now)}
-              </>
-            ) : (
-              <>Overall rank {fmt.format(now)}</>
-            )}
-          </p>
+          <PendingFade>
+            <p
+              className={cn(
+                "mx-auto mt-3 inline-flex items-center gap-1 rounded-full bg-brand-foreground/10 px-3 py-1 text-sm font-semibold tabular-nums motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:delay-700 motion-safe:fill-mode-backwards dark:bg-foreground/10",
+              )}
+            >
+              {up && <span aria-hidden>▲</span>}
+              {down && <span aria-hidden>▼</span>}
+              {before !== null ? (
+                <>
+                  <span className="sr-only">Overall rank from</span>
+                  {fmt.format(before)} → {fmt.format(now)}
+                </>
+              ) : (
+                <>Overall rank {fmt.format(now)}</>
+              )}
+            </p>
+          </PendingFade>
         )}
         <p className="mt-3 text-xs text-brand-foreground/80 dark:text-foreground/80">
           {points.transferCost > 0 && <>Includes −{points.transferCost} pts for transfers. </>}
@@ -182,7 +165,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="pb-2">
       <p className="text-xs text-brand-foreground/80 dark:text-foreground/80">{label}</p>
-      <p className="font-heading text-2xl font-semibold tabular-nums">{value ?? "–"}</p>
+      <PendingValue value={value ?? "–"} className="block font-heading text-2xl font-semibold tabular-nums" />
     </div>
   );
 }

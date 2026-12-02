@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { BenchTray, Pitch, PitchRow } from "@/components/fantasy/pitch";
 import { PositionTag } from "@/components/fantasy/player-bits";
 import { PlayerChip } from "@/components/fantasy/player-chip";
+import { PendingValue, usePointsSwitch } from "@/components/fantasy/matchday-switch";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { formatPoints, formatSigned, POSITION_LABEL, POSITION_PLURAL } from "@/lib/fantasy/format";
 import type { ManagerMatchdayPoints, PlayerPoints, Position } from "@/lib/fantasy/types";
@@ -30,6 +31,8 @@ export function PointsView({
   liveIds?: string[];
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Another matchday is loading: keep the shape, show dashes for points.
+  const { pending } = usePointsSwitch();
   const shown = (p: PlayerPoints) => (p.multiplier === 0 ? p.basePoints : p.totalPoints);
 
   // "+N" when a player's points rise between refreshes (worked out while
@@ -76,8 +79,8 @@ export function PointsView({
       </AnimatePresence>
     <PlayerChip
       player={{ displayName: p.displayName, position: p.position, teamYear: yearOf[p.playerId] ?? 0, photoUrl: photoOf[p.playerId] ?? null }}
-      tag={String(p.multiplier === 0 ? p.basePoints : p.totalPoints)}
-      tagLabel={formatPoints(p.multiplier === 0 ? p.basePoints : p.totalPoints)}
+      tag={pending ? "–" : String(p.multiplier === 0 ? p.basePoints : p.totalPoints)}
+      tagLabel={pending ? "Loading" : formatPoints(p.multiplier === 0 ? p.basePoints : p.totalPoints)}
       captain={p.isCaptain}
       vice={p.isViceCaptain}
       autoSub={p.autoSubIn}
@@ -124,9 +127,10 @@ export function PointsView({
                     {p.multiplier === 0 && " · bench"}
                   </span>
                 </span>
-                <span className={cn("font-heading text-xl font-bold tabular-nums", p.multiplier === 0 && "text-muted-foreground")}>
-                  {p.multiplier === 0 ? p.basePoints : p.totalPoints}
-                </span>
+                <PendingValue
+                  value={p.multiplier === 0 ? p.basePoints : p.totalPoints}
+                  className={cn("font-heading text-xl font-bold tabular-nums", p.multiplier === 0 && "text-muted-foreground")}
+                />
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
             </li>

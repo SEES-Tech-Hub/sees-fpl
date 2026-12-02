@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { lastGood } from "@/lib/live/last-good";
 import { createPublicClient } from "@/lib/live/public-client";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getPlayerMatchStats } from "@/lib/live/stats";
 import { liveTags } from "@/lib/live/tags";
 import type { PlayerMatchStats } from "@/lib/live/types";
@@ -94,5 +95,29 @@ export async function sharedMatchdayStats(matchdayIds: string[]): Promise<[strin
   cacheTag(fantasyTags.shared, liveTags.standings);
   return lastGood(`matchdayStats:${matchdayIds.join(",")}`, async () => {
     return Promise.all(matchdayIds.map(async (id) => [id, await getPlayerMatchStats({ matchdayId: id })] as [string, PlayerMatchStats[]]));
+  }, 60000);
+}
+
+/**
+ * Every stored score without its breakdown (who, which matchday, net points):
+ * what rankings, rank history and matchday averages need. Read once and
+ * shared, instead of every manager's full breakdowns on every page view.
+ */
+export async function sharedPointsSummary() {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 86400 });
+  cacheTag(fantasyTags.shared, liveTags.standings);
+  return lastGood("pointsSummary", async () => {
+    const supabase = createPublicClient();
+    const { data, error } = await fetchAll((from, to) =>
+      supabase
+        .from("manager_matchday_points")
+        .select("manager_id, matchday_id, net_points, is_provisional")
+        .order("manager_id")
+        .order("matchday_id")
+        .range(from, to),
+    );
+    if (error) fail("points", error.message);
+    return data;
   }, 60000);
 }

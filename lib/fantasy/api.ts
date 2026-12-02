@@ -16,7 +16,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { getCurrentUser, requireSignedIn } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { sharedDeadlineMinutes, sharedMatchdayRows, sharedMatchdayStats, sharedPlayerRows, sharedRulesRow } from "./shared";
+import { sharedDeadlineMinutes, sharedMatchdayRows, sharedMatchdayStats, sharedPlayerRows, sharedPointsSummary, sharedRulesRow } from "./shared";
 import type { Database } from "@/lib/supabase/types";
 import type {
   FantasyPlayer as EnginePlayer,
@@ -25,6 +25,7 @@ import type {
   PlayerMatchStats,
 } from "./engine-types";
 import { fantasyError, parseRpcError } from "./errors";
+import { buildRankHistory, rankJourney, rankValues, ranksByMatchday, type RankHistory, type RankJourney } from "./rank-history";
 import { aggregatePlayerStats, calculateManagerMatchdayScore, calculatePlayerPoints } from "./scoring";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type {
@@ -464,19 +465,21 @@ export async function getTransferHistory(user: FantasyUser): Promise<TransferRec
 // Points
 // ===========================================================================
 
-const getPointsRows = cache(async () => {
+/** Every stored score, without breakdowns (shared and cached, lib/fantasy/shared.ts). */
+const getPointsRows = cache(async () => sharedPointsSummary());
+
+/** One manager's stored score for one matchday, with its breakdown. */
+async function storedScore(managerRowId: string, matchdayId: string) {
   const supabase = await createClient();
-  const { data, error } = await fetchAll((from, to) =>
-    supabase
-      .from("manager_matchday_points")
-      .select("manager_id, matchday_id, gross_points, transfer_cost, net_points, is_provisional, breakdown")
-      .order("manager_id")
-      .order("matchday_id")
-      .range(from, to),
-  );
+  const { data, error } = await supabase
+    .from("manager_matchday_points")
+    .select("manager_id, matchday_id, gross_points, transfer_cost, net_points, is_provisional, breakdown")
+    .eq("manager_id", managerRowId)
+    .eq("matchday_id", matchdayId)
+    .maybeSingle();
   if (error) fail(error.message, "points");
   return data;
-});
+}
 
 function passedMatchdays(md: MatchdayState): Matchday[] {
   return md.current ? md.matchdays.filter((m) => m.number <= md.current!.number) : [];
@@ -503,14 +506,13 @@ const toEnginePlayer = (p: Player): EnginePlayer => ({
  * move as goals go in without waiting for an admin to recalculate.
  */
 async function scoreFor(managerRowId: string, matchday: Matchday) {
-  const [rows, rules, players, stats, supabase] = await Promise.all([
-    getPointsRows(),
+  const [stored, rules, players, stats, supabase] = await Promise.all([
+    storedScore(managerRowId, matchday.id),
     getRulesRow(),
     getPlayers(),
     getMatchdayStats(),
     createClient(),
   ]);
-  const stored = rows.find((r) => r.manager_id === managerRowId && r.matchday_id === matchday.id);
   const picks = await getPicksFor(managerRowId, matchday.number);
   if (picks.length === 0) return null;
 
@@ -641,7 +643,7 @@ export async function getMatchdayHistory(user: FantasyUser, managerId: string): 
 // Rankings and leagues
 // ===========================================================================
 
-function rankRows(rows: Omit<RankingRow, "rank">[]): RankingRow[] {
+function rankRows(rows: Omit<Unformed, "rank">[]): Unformed[] {
   const sorted = [...rows].sort((a, b) => b.totalPoints - a.totalPoints || a.teamName.localeCompare(b.teamName));
   let rank = 0;
   return sorted.map((row, i) => {
@@ -651,7 +653,13 @@ function rankRows(rows: Omit<RankingRow, "rank">[]): RankingRow[] {
 }
 
 /** Ranking rows for every manager, from the totals the scoring job stores. */
-const getRankingRows = cache(async (): Promise<{ rows: Omit<RankingRow, "rank">[]; byRowId: Map<string, string>; provisional: boolean }> => {
+const getRankingRows = cache(async (): Promise<{
+  rows: Omit<Unformed, "rank">[];
+  byRowId: Map<string, string>;
+  provisional: boolean;
+  latest: number;
+  playedLatest: Set<string>;
+}> => {
   const [managers, rows, md] = await Promise.all([getAllManagers(), getPointsRows(), getMatchdayState()]);
   const numberOf = new Map(md.matchdays.map((m) => [m.id, m.number]));
   const latest = rows.reduce((best, r) => Math.max(best, numberOf.get(r.matchday_id) ?? 0), 0);
@@ -667,8 +675,34 @@ const getRankingRows = cache(async (): Promise<{ rows: Omit<RankingRow, "rank">[
     })),
     byRowId: new Map(managers.map((m) => [m.id, m.user_id])),
     provisional: rows.some((r) => r.is_provisional),
+    latest,
+    playedLatest: new Set(managers.filter((m) => lastPoints.has(m.id)).map((m) => m.user_id)),
   };
 });
+
+/** Every manager's running total after each matchday (lib/fantasy/rank-history.ts). */
+const getRankHistory = cache(async (): Promise<RankHistory> => {
+  const [managers, rows, md] = await Promise.all([getAllManagers(), getPointsRows(), getMatchdayState()]);
+  const numberOf = new Map(md.matchdays.map((m) => [m.id, m.number]));
+  return buildRankHistory(
+    managers.map((m) => ({ userId: m.user_id, rowId: m.id, createdAt: m.created_at, totalPoints: m.total_points })),
+    rows.map((r) => ({ managerRowId: r.manager_id, matchdayNumber: numberOf.get(r.matchday_id) ?? 0, netPoints: r.net_points })),
+    md.matchdays.map((m) => ({ number: m.number, deadlineAt: m.deadlineAt })),
+  );
+});
+
+const FORM_LENGTH = 5;
+
+type Unformed = Omit<RankingRow, "previousRank" | "form">;
+
+function chasingFor<T extends { managerId: string; rank: number }>(ranked: T[], value: (r: T) => number, meId: string | undefined) {
+  const me = ranked.find((r) => r.managerId === meId);
+  if (!me || me.rank === 1) return null;
+  const above = ranked.filter((r) => value(r) > value(me));
+  if (above.length === 0) return null;
+  const next = above.reduce((best, r) => (value(r) < value(best) ? r : best));
+  return { rank: next.rank, behind: value(next) - value(me) };
+}
 
 export async function getRankings(
   user: FantasyUser | null,
@@ -676,18 +710,65 @@ export async function getRankings(
   page = 1,
   pageSize = 50,
 ): Promise<RankingPage> {
-  const { rows, provisional } = await getRankingRows();
+  const { rows, provisional, latest, playedLatest } = await getRankingRows();
+  const safePage = Math.max(1, page);
+  const slice = <T,>(list: T[]) => list.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  if (scope.kind === "matchday") {
+    // The latest matchday's points alone, among the teams that played it.
+    const played = rows.filter((r) => playedLatest.has(r.managerId));
+    const sorted = [...played].sort((a, b) => b.lastMatchdayPoints - a.lastMatchdayPoints || a.teamName.localeCompare(b.teamName));
+    const ranks = rankValues(sorted.map((r) => [r.managerId, r.lastMatchdayPoints]));
+    const ranked: RankingRow[] = sorted.map((r) => ({ ...r, rank: ranks.get(r.managerId)!, previousRank: null, form: [] }));
+    return {
+      rows: slice(ranked),
+      page: safePage,
+      pageSize,
+      totalManagers: ranked.length,
+      me: user ? (ranked.find((r) => r.managerId === user.id) ?? null) : null,
+      chasing: chasingFor(ranked, (r) => r.lastMatchdayPoints, user?.id),
+      matchdayNumber: latest || null,
+      provisional,
+    };
+  }
+
   const scoped = scope.kind === "year" ? rows.filter((r) => r.yearGroup === scope.year) : rows;
   const ranked = rankRows(scoped);
-  const safePage = Math.max(1, page);
+  const me = user ? (ranked.find((r) => r.managerId === user.id) ?? null) : null;
+  // Form for the rows on this page (and yours), worked out within this table.
+  const shown = slice(ranked);
+  const needed = me && !shown.includes(me) ? [...shown, me] : shown;
+  const formed = new Map((await withFormWithin(needed, ranked)).map((r) => [r.managerId, r]));
   return {
-    rows: ranked.slice((safePage - 1) * pageSize, safePage * pageSize),
+    rows: shown.map((r) => formed.get(r.managerId)!),
     page: safePage,
     pageSize,
     totalManagers: ranked.length,
-    me: user ? (ranked.find((r) => r.managerId === user.id) ?? null) : null,
+    me: me ? formed.get(me.managerId)! : null,
+    chasing: chasingFor(ranked, (r) => r.totalPoints, user?.id),
+    matchdayNumber: latest || null,
     provisional,
   };
+}
+
+/** Movement and recent form for some rows, ranked within the whole table they come from. */
+async function withFormWithin(rows: Unformed[], table: Unformed[]): Promise<RankingRow[]> {
+  const h = await getRankHistory();
+  const { ranks } = ranksByMatchday(h, table.map((r) => r.managerId));
+  const last = h.numbers.length - 1;
+  return rows.map((r) => {
+    const mine = ranks.get(r.managerId) ?? [];
+    return {
+      ...r,
+      previousRank: last >= 1 ? (mine[last - 1] ?? null) : null,
+      form: mine.slice(-FORM_LENGTH).filter((x): x is number => x !== null),
+    };
+  });
+}
+
+/** One manager's overall rank after every matchday, for the chart on Points. */
+export async function getRankJourney(managerId: string): Promise<RankJourney> {
+  return rankJourney(await getRankHistory(), managerId);
 }
 
 /** The caller's leagues with every member's managers.id (RLS: members only). */
@@ -709,7 +790,8 @@ async function loadLeagues(mgr: ManagerRow, onlyId?: string) {
 async function standingsFor(user: FantasyUser, mgr: ManagerRow, league: Awaited<ReturnType<typeof loadLeagues>>[number]) {
   const { rows, byRowId, provisional } = await getRankingRows();
   const members = new Set(league.memberRowIds.map((id) => byRowId.get(id)));
-  const ranked = rankRows(rows.filter((r) => members.has(r.managerId)));
+  const unformed = rankRows(rows.filter((r) => members.has(r.managerId)));
+  const ranked = await withFormWithin(unformed, unformed);
   const summary: League = {
     id: league.id,
     name: league.name,
