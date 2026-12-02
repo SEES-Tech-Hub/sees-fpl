@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { lastGood } from "./last-good";
 import { medalWinsByTeam } from "./medal-wins";
 import { getSports } from "./public-pages";
 import { getAllMedals, getChampionshipProgress, getChampionshipRules, getMedalTable } from "./results";
@@ -12,10 +13,12 @@ import { liveTags } from "./tags";
 // (liveTags.standings).
 
 export async function sharedMedalTable() {
-  "use cache: remote";
-  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 120, expire: 86400 });
   cacheTag(liveTags.standings);
-  return getMedalTable();
+  return lastGood("medalTable", async () => {
+    return getMedalTable();
+  }, 60000);
 }
 
 /**
@@ -24,24 +27,30 @@ export async function sharedMedalTable() {
  * two refresh together; both are read from event_medals, so they agree.
  */
 export async function sharedMedalWins() {
-  "use cache: remote";
-  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 120, expire: 86400 });
   cacheTag(liveTags.standings);
-  const [medals, sports] = await Promise.all([getAllMedals(), getSports()]);
-  return medalWinsByTeam(medals, sports);
+  return lastGood("medalWins", async () => {
+    const [medals, sports] = await Promise.all([getAllMedals(), getSports()]);
+    return medalWinsByTeam(medals, sports);
+  }, 60000);
 }
 
 /** The scoring rules (points per medal, team sports ×3). Same tag, so a rule change shows with the table. */
 export async function sharedChampionshipRules() {
-  "use cache: remote";
-  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 600, expire: 86400 });
   cacheTag(liveTags.standings);
-  return getChampionshipRules();
+  return lastGood("championshipRules", async () => {
+    return getChampionshipRules();
+  }, 300000);
 }
 
 export async function sharedChampionshipProgress() {
-  "use cache: remote";
-  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 120, expire: 86400 });
   cacheTag(liveTags.standings);
-  return getChampionshipProgress();
+  return lastGood("championshipProgress", async () => {
+    return getChampionshipProgress();
+  }, 60000);
 }

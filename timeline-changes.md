@@ -127,3 +127,4 @@
 - 2026-11-30: Mortal Kombat (men) corrected: silver Year 2 (not Year 4). (Tayo)
 - 2026-11-30: Basketball Y1 v Y2 walkover corrected to 20–0 (was the default 3–0). (Tayo)
 - 2026-11-30: Volleyball sets to 15; Y1 v Y4 football: Sarafa started, Benz to the bench. (Tayo)
+- 2026-12-02: Off Vercel Runtime Cache (quota ran out): shared reads cached in memory with last-good fallback; kickoffs brought forward move the matchday deadline earlier. (Tayo)

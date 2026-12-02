@@ -1,20 +1,30 @@
 import "server-only";
 import { findDeadlineDrift } from "./domain/deadlines";
+import { expire } from "./revalidate";
 import { rpcDeadlineRules } from "./rpc";
 import type { AdminSupabase } from "./server";
 
-// Owner: admin backend. Deadlines never follow kickoffs (agreed with Mary), so
-// every action that moves a kickoff or a fixture's matchday checks the
-// matchday afterwards and returns a warning when its first kickoff is now less
-// than admin_deadline_rules() minutes after the deadline, or before it. The
-// write has already happened; the warning tells the admin to fix the deadline
-// with setMatchdayDeadline before managers can pick after a kickoff.
+// Owner: admin backend. Every action that moves a kickoff or a fixture's
+// matchday checks the matchday afterwards. When its first kickoff is now less
+// than admin_deadline_rules() minutes after the deadline (or before it), the
+// deadline is moved earlier to keep the rule, so managers can never pick after
+// a match has started, and the admin is told ("moved"). Deadlines are only
+// ever moved earlier here, never later; a later deadline is the admin's call
+// (setMatchdayDeadline). If the move fails, the old warning comes back
+// ("drift") and the admin fixes it by hand.
+//
+// Why: on 2 Dec a matchday's matches were brought forward five hours and the
+// deadline stayed put, so transfers stayed open after kickoff.
 
 export type DeadlineWarning = {
   matchdayId: string;
   matchdayNumber: number | null;
-  /** "drift": the first kickoff is too close to (or before) the deadline. "check_failed": the check couldn't run. */
-  kind: "drift" | "check_failed";
+  /**
+   * "moved": the deadline was moved earlier to keep the rule (deadlineAt is the new one).
+   * "drift": the first kickoff is too close to (or before) the deadline and moving it failed.
+   * "check_failed": the check couldn't run.
+   */
+  kind: "moved" | "drift" | "check_failed";
   deadlineAt: string | null;
   firstKickoffAt: string | null;
   /** Minutes from the deadline to the first kickoff (negative: kickoff first). */
@@ -41,7 +51,7 @@ const fmt = (iso: string) => dayTime.format(new Date(iso));
 
 async function checkOne(supabase: AdminSupabase, matchdayId: string, minutesBefore: number): Promise<DeadlineWarning | null> {
   const [matchday, fixtures] = await Promise.all([
-    supabase.from("matchdays").select("id, number, deadline_at").eq("id", matchdayId).maybeSingle(),
+    supabase.from("matchdays").select("id, number, deadline_at, status").eq("id", matchdayId).maybeSingle(),
     supabase.from("fixtures").select("kickoff_at").eq("matchday_id", matchdayId).not("status", "in", "(cancelled,postponed)"),
   ]);
   if (matchday.error || fixtures.error || !matchday.data) return failed(matchdayId, matchday.data?.number ?? null);
@@ -50,6 +60,32 @@ async function checkOne(supabase: AdminSupabase, matchdayId: string, minutesBefo
   if (!drift || !matchday.data.deadline_at) return null;
 
   const label = `Matchday ${matchday.data.number}`;
+
+  // Move the deadline earlier to keep the rule (never for a finalised matchday).
+  if (matchday.data.status !== "finalised") {
+    const { error } = await supabase
+      .from("matchdays")
+      .update({ deadline_at: drift.suggestedDeadlineAt })
+      .eq("id", matchdayId)
+      .gt("deadline_at", drift.suggestedDeadlineAt);
+    if (!error) {
+      expire(["matchdays"]);
+      const passed = new Date(drift.suggestedDeadlineAt).getTime() <= Date.now();
+      return {
+        matchdayId,
+        matchdayNumber: matchday.data.number,
+        kind: "moved",
+        deadlineAt: drift.suggestedDeadlineAt,
+        firstKickoffAt: drift.firstKickoffAt,
+        minutesBetween: minutesBefore,
+        requiredMinutes: minutesBefore,
+        suggestedDeadlineAt: drift.suggestedDeadlineAt,
+        message: `${label}'s first kickoff is now ${fmt(drift.firstKickoffAt)}, so its deadline moved from ${fmt(matchday.data.deadline_at)} to ${fmt(drift.suggestedDeadlineAt)} (${minutesBefore} minutes before).${passed ? " That time has already passed, so the matchday is locked now." : ""}`,
+      };
+    }
+    console.error("[admin] deadline move failed", { matchdayId, sqlstate: error.code ?? null });
+  }
+
   const when =
     drift.minutesBetween < 0
       ? `is now before its deadline (${fmt(matchday.data.deadline_at)})`

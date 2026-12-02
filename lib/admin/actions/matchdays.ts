@@ -8,9 +8,10 @@ import { databaseFailure, runAdminAction } from "../server";
 
 // Owner: admin backend. Matchday deadlines (PRD admin item 6).
 //
-// There is no automatic recalculation: the admin sets each deadline here, and
-// the matchdays page shows the first kickoff next to it (listMatchdays). Moving
-// a kickoff never moves a deadline. Matchday 1's deadline is also when player
+// The admin sets each deadline here, and the matchdays page shows the first
+// kickoff next to it (listMatchdays). Moving a kickoff earlier than the
+// deadline allows moves the deadline earlier with it (deadline-warning.ts);
+// nothing ever moves a deadline later except this action. Matchday 1's deadline is also when player
 // prices lock. Finalising and recalculating points is in actions/corrections.ts.
 
 export type MatchdayDeadline = { matchdayId: string; number: number; deadlineAt: string };

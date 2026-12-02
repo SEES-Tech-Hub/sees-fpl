@@ -17,10 +17,11 @@ import type { AdminSettableFixtureStatus } from "../types";
 
 // Owner: admin backend. Fixture actions (PRD admin item 4).
 //
-// Every action returns the fixture and a deadlineWarning: deadlines don't follow
-// kickoffs, so when the fixture's matchday now has its first kickoff less than
-// admin_deadline_rules() minutes after its deadline (or before it), the warning
-// says so and suggests a deadline. Show it, and offer setMatchdayDeadline.
+// Every action returns the fixture and a deadlineWarning: when the fixture's
+// matchday now has its first kickoff less than admin_deadline_rules() minutes
+// after its deadline (or before it), the deadline is moved earlier to keep the
+// rule and the warning says so ("moved"); if that fails it says what to set
+// ("drift"). Deadlines are never moved later automatically. Show the message.
 //
 // Scores, periods, winners and the live statuses come only from match events
 // (Bolu's guard on fixtures refuses them); walkovers go through recordWalkover
@@ -99,8 +100,8 @@ export async function rescheduleFixture(input: unknown): Promise<ActionResult<Fi
     const parsed = parseInput(rescheduleFixtureInput, input);
     if (!parsed.ok) return parsed.result;
     const { fixtureId, kickoffAt } = parsed.data;
-    // Matchday deadlines don't follow kickoffs automatically: the admin sets
-    // them with setMatchdayDeadline (the matchdays page shows the first kickoff).
+    // A kickoff brought forward moves the matchday's deadline earlier with it
+    // (deadline-warning.ts); a later deadline is the admin's call.
     return writeFixture(supabase, "fixtures.reschedule", fixtureId, { kickoff_at: kickoffAt });
   });
 }
