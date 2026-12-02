@@ -13,11 +13,12 @@ import { parseTotals, type ReactionTotals } from "./reactions";
 // - After a failed poll it waits longer each time (up to a minute), and
 //   reports "reconnecting" for a "Reconnecting…" pill.
 //
-// With the CDN holding each response for 4 s, a viewer is at most about
-// POLL_MS + 4 s behind. 10 s (not 6) keeps match-time load down on the free
-// database: every open match page polls.
+// With the CDN holding each response for 15 s, a viewer is at most about
+// POLL_MS + 15 s behind. 30 s (was 10 s until 2 Dec) keeps match-time load
+// inside the free plans: every open page polls, and every change it notices
+// re-renders the page on the server.
 
-export const POLL_MS = 10_000;
+export const POLL_MS = 30_000;
 const MAX_BACKOFF_MS = 60_000;
 
 export type LiveStatus = "live" | "reconnecting";
@@ -138,14 +139,11 @@ export function useLiveFixture(fixtureId: string, initial: FixtureState, initial
       setReactions({ totals: parseTotals(data.reactions), open: data.reactionsOpen === true });
       if (data.version !== versionRef.current) {
         versionRef.current = data.version;
-        // Spread viewers' refreshes over 2 s so a goal doesn't hit the server
-        // all at once, then refresh again 5 s later in case the first landed
-        // on a server whose 4 s cache hadn't caught up yet.
+        // One refresh, 6–10 s later: after every server's 5 s memory cache
+        // (lib/live/last-good.ts) has caught up, and spread out so a goal
+        // doesn't hit the server all at once. (It used to refresh twice.)
         timers.current.forEach(clearTimeout);
-        timers.current = [
-          setTimeout(() => router.refresh(), Math.random() * 2000),
-          setTimeout(() => router.refresh(), 5000 + Math.random() * 2000),
-        ];
+        timers.current = [setTimeout(() => router.refresh(), 6000 + Math.random() * 4000)];
       }
     },
     [router],
@@ -157,7 +155,7 @@ export function useLiveFixture(fixtureId: string, initial: FixtureState, initial
 /**
  * For pages built from many fixtures (tables, sport pages): refresh the
  * server data whenever any fixture's score or status changes. Refreshes are
- * spread over 3 s so viewers don't all arrive at once.
+ * spread over 6–10 s so viewers don't all arrive at once.
  */
 export function useRefreshOnLiveChange() {
   const router = useRouter();
@@ -172,7 +170,7 @@ export function useRefreshOnLiveChange() {
     const changed = data.fixtures.some((f) => before.get(f.id) !== f.updatedAt);
     if (changed) {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => router.refresh(), Math.random() * 3000);
+      timer.current = setTimeout(() => router.refresh(), 6000 + Math.random() * 4000);
     }
   });
 }
