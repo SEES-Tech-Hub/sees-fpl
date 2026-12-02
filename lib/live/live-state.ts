@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { lastGood } from "./last-good";
 import { isUuid } from "./commands";
 import { createPublicClient } from "./public-client";
 import { liveTags } from "./tags";
@@ -10,7 +11,7 @@ import type { FixtureState } from "./live-state-types";
 // The free Supabase plan allows 200 Realtime connections and 100 messages a
 // second, far short of a final with 1,000 viewers. So public pages poll two
 // small endpoints (app/api/live) instead, and those are cached twice:
-//   * here, for 4 s per server instance ('use cache'), and expired at once
+//   * here, in the shared cache (refreshed at most every 30 s), and expired at once
 //     by every console write (the liveTags), and
 //   * on Vercel's CDN for 4 s (the route handlers set the header).
 // 1,000 viewers then cost the database about one read every 4 s.
@@ -18,7 +19,10 @@ import type { FixtureState } from "./live-state-types";
 
 export type { FixtureState } from "./live-state-types";
 
-const LIFE = { stale: 4, revalidate: 4, expire: 60 } as const;
+// Refreshed in the background at most every 30 s; every console write expires
+// it at once (liveTags), so new events still show within seconds. Kept for a
+// day, so a visitor during a database outage gets the last copy, not an error.
+const LIFE = { stale: 4, revalidate: 30, expire: 86400 } as const;
 
 const STATE_COLUMNS =
   "id, status, kickoff_at, home_score, away_score, home_shootout, away_shootout, winner_team_id, winner_side, current_period, period_started_at, current_set, home_set_points, away_set_points, updated_at" as const;
@@ -63,13 +67,15 @@ function toState(r: StateRow): FixtureState {
 
 /** Score, status and clock of every fixture: what lists and "Live now" cards need. */
 export async function getFixtureStates(): Promise<FixtureState[]> {
-  "use cache: remote";
+  "use cache";
   cacheLife(LIFE);
   cacheTag(liveTags.fixtureList);
+  return lastGood("fixtureStates", async () => {
 
-  const { data, error } = await createPublicClient().from("fixtures").select(STATE_COLUMNS).order("kickoff_at");
-  if (error) throw new Error(`Couldn't load fixture states: ${error.message}`);
-  return (data as StateRow[]).map(toState);
+    const { data, error } = await createPublicClient().from("fixtures").select(STATE_COLUMNS).order("kickoff_at");
+    if (error) throw new Error(`Couldn't load fixture states: ${error.message}`);
+    return (data as StateRow[]).map(toState);
+  }, 5000);
 }
 
 /**
@@ -78,33 +84,35 @@ export async function getFixtureStates(): Promise<FixtureState[]> {
  * fixture itself. Pages compare versions and refresh only when it moves.
  */
 export async function getFixtureVersion(fixtureId: string): Promise<{ state: FixtureState; version: string } | null> {
-  "use cache: remote";
+  "use cache";
   cacheLife(LIFE);
   cacheTag(liveTags.fixture(fixtureId));
+  return lastGood(`fixtureVersion:${fixtureId}`, async () => {
 
-  if (!isUuid(fixtureId)) return null;
-  const supabase = createPublicClient();
-  const [fixture, events, lineups, race] = await Promise.all([
-    supabase.from("fixtures").select(STATE_COLUMNS).eq("id", fixtureId).maybeSingle(),
-    supabase.from("match_events").select("id, voided_at").eq("fixture_id", fixtureId),
-    supabase.from("lineups").select("set_at").eq("fixture_id", fixtureId),
-    supabase.from("race_entries").select("updated_at").eq("fixture_id", fixtureId),
-  ]);
-  if (fixture.error) throw new Error(`Couldn't load the fixture: ${fixture.error.message}`);
-  if (!fixture.data) return null;
+    if (!isUuid(fixtureId)) return null;
+    const supabase = createPublicClient();
+    const [fixture, events, lineups, race] = await Promise.all([
+      supabase.from("fixtures").select(STATE_COLUMNS).eq("id", fixtureId).maybeSingle(),
+      supabase.from("match_events").select("id, voided_at").eq("fixture_id", fixtureId),
+      supabase.from("lineups").select("set_at").eq("fixture_id", fixtureId),
+      supabase.from("race_entries").select("updated_at").eq("fixture_id", fixtureId),
+    ]);
+    if (fixture.error) throw new Error(`Couldn't load the fixture: ${fixture.error.message}`);
+    if (!fixture.data) return null;
 
-  const maxOf = (values: (string | number | null)[]) =>
-    values.reduce<string | number>((m, v) => (v !== null && v > m ? v : m), 0);
-  const ev = events.data ?? [];
-  const version = [
-    fixture.data.updated_at,
-    ev.length,
-    maxOf(ev.map((e) => e.id)),
-    ev.filter((e) => e.voided_at).length,
-    (lineups.data ?? []).length,
-    maxOf((lineups.data ?? []).map((l) => l.set_at)),
-    maxOf((race.data ?? []).map((r) => r.updated_at)),
-  ].join("|");
+    const maxOf = (values: (string | number | null)[]) =>
+      values.reduce<string | number>((m, v) => (v !== null && v > m ? v : m), 0);
+    const ev = events.data ?? [];
+    const version = [
+      fixture.data.updated_at,
+      ev.length,
+      maxOf(ev.map((e) => e.id)),
+      ev.filter((e) => e.voided_at).length,
+      (lineups.data ?? []).length,
+      maxOf((lineups.data ?? []).map((l) => l.set_at)),
+      maxOf((race.data ?? []).map((r) => r.updated_at)),
+    ].join("|");
 
-  return { state: toState(fixture.data as StateRow), version };
+    return { state: toState(fixture.data as StateRow), version };
+  }, 5000);
 }
