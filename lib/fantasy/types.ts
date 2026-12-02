@@ -281,7 +281,8 @@ export type MatchdayHistoryRow = {
 // Rankings and leagues (F6, F8)
 // ---------------------------------------------------------------------------
 
-export type RankingScope = { kind: "overall" } | { kind: "year"; year: number };
+/** "matchday" ranks on the latest matchday's points alone. */
+export type RankingScope = { kind: "overall" } | { kind: "year"; year: number } | { kind: "matchday" };
 
 export type RankingRow = {
   rank: number;
@@ -291,6 +292,10 @@ export type RankingRow = {
   yearGroup: number | null;
   totalPoints: number;
   lastMatchdayPoints: number;
+  /** Rank in the same table after the matchday before (null = not ranked then). */
+  previousRank: number | null;
+  /** Rank in the same table after each of the last few matchdays, oldest first. */
+  form: number[];
 };
 
 export type RankingPage = {
@@ -299,6 +304,10 @@ export type RankingPage = {
   pageSize: number;
   totalManagers: number;
   me: RankingRow | null;
+  /** The next rank up from yours and how many points short of it; null when top or not ranked. */
+  chasing: { rank: number; behind: number } | null;
+  /** The latest matchday with points (what "MD" and the matchday view mean). */
+  matchdayNumber: number | null;
   provisional: boolean;
 };
 

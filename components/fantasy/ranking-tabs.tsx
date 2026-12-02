@@ -5,16 +5,18 @@ import Link from "next/link";
 import { motion, MotionConfig } from "motion/react";
 import { cn } from "@/lib/utils";
 
-// Rankings tabs (design system §12.9): Overall · My year · Leagues, and the
+// Rankings tabs (design system §12.9): Overall · My year · Matchday (the
+// latest matchday's points alone) · Leagues, and the
 // year chips under My year. The white pill slides to the tab you tap at once,
 // before the next page arrives; hover lifts the label, a tap presses it in.
 
 const spring = { type: "spring", stiffness: 520, damping: 38 } as const;
 
-export function RankingTabs({ active, myYear }: { active: "overall" | "year" | "leagues"; myYear: number | null }) {
+export function RankingTabs({ active, myYear }: { active: "overall" | "year" | "matchday" | "leagues"; myYear: number | null }) {
   const tabs = [
     { key: "overall", label: "Overall", href: "/fantasy/rankings" },
     { key: "year", label: "My year", href: `/fantasy/rankings?year=${myYear ?? 1}` },
+    { key: "matchday", label: "Matchday", href: "/fantasy/rankings?view=matchday" },
     { key: "leagues", label: "Leagues", href: "/fantasy/leagues" },
   ] as const;
   const [picked, setPicked] = useState<string>(active);
@@ -27,7 +29,7 @@ export function RankingTabs({ active, myYear }: { active: "overall" | "year" | "
 
   return (
     <MotionConfig reducedMotion="user" transition={spring}>
-      <nav aria-label="Rankings" className="grid grid-cols-3 rounded-lg bg-muted p-1">
+      <nav aria-label="Rankings" className="grid grid-cols-4 rounded-lg bg-muted p-1">
         {tabs.map((t) => {
           const on = picked === t.key;
           return (
@@ -37,7 +39,7 @@ export function RankingTabs({ active, myYear }: { active: "overall" | "year" | "
               onClick={() => setPicked(t.key)}
               aria-current={active === t.key ? "page" : undefined}
               className={cn(
-                "group relative flex h-10 items-center justify-center rounded-md text-[0.9375rem] font-medium text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
+                "group relative flex h-10 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
                 on && "text-foreground",
               )}
             >
