@@ -131,4 +131,9 @@
 - 2026-12-02: Live polling every 30 s (was 10), one page refresh per change (was two), CDN holds live responses 15 s: stays inside Vercel's free CPU. (Tayo)
 - 2026-12-02: Y2 2–3 Y4 assists, winner time and full time corrected; Y3 5–0 Y1 entered from the officials' sheet. (Tayo)
 - 2026-12-02: Scrabble's last five matches entered; official placings gold Y5, silver Y3, bronze Y2. (Tayo)
+<<<<<<< HEAD
 - 2026-12-03: Rank chart on Points shows on phones (CSS draw-in, visible without it); Rankings back to the 'Your rank' card at the top. (Tayo)
+=======
+- 2026-12-03: Volleyball Y5 walkover over Y1 (2–0) and Y2 2–0 Y3 (15–7, 15–13) entered from the officials' results. (Tayo)
+- 2026-12-03: Monopoly added as a board game; Ludo (gold Y3, silver Y4, bronze Y2) and Monopoly (gold Y5, silver Y4, bronze Y3) placings in. (Tayo)
+>>>>>>> origin/main
