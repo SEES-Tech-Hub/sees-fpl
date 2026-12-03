@@ -133,4 +133,5 @@
 - 2026-12-02: Scrabble's last five matches entered; official placings gold Y5, silver Y3, bronze Y2. (Tayo)
 - 2026-12-03: Volleyball Y5 walkover over Y1 (2–0) and Y2 2–0 Y3 (15–7, 15–13) entered from the officials' results. (Tayo)
 - 2026-12-03: Monopoly added as a board game; Ludo (gold Y3, silver Y4, bronze Y2) and Monopoly (gold Y5, silver Y4, bronze Y3) placings in. (Tayo)
+- 2026-12-03: Y3 v Y1: Adewale, Muiz and Ayodeji added as Year 3 starters (appearances and minutes). (Tayo)
 - 2026-12-03: Rank chart on Points shows on phones (CSS draw-in, visible without it); Rankings back to the 'Your rank' card at the top. (Tayo)

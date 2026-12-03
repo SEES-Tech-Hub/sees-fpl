@@ -13,7 +13,7 @@ let db: PGlite;
 const players: Record<number, string[]> = {
   2: ["Yasin", "Esosa", "Samuel Achunine", "Samuel Azubuike", "Pedri"],
   4: ["Dabby", "Alvin", "Success", "Benz", "Israel", "Toheeb", "Kaba", "Hamad"],
-  3: ["Joker", "Azure", "Savid", "Sam", "Anix", "Salahu", "Joel", "Daniel"],
+  3: ["Joker", "Azure", "Savid", "Sam", "Anix", "Salahu", "Joel", "Daniel", "Adewale", "Muiz", "Ayodeji"],
 };
 
 beforeAll(async () => {
@@ -110,5 +110,24 @@ describe("2 Dec football corrections", () => {
       [F2],
     );
     expect(motm.rows).toEqual([{ name: "Salahu" }]);
+  });
+
+  it("adds Adewale, Muiz and Ayodeji as Y3 starters with full minutes (20261203070019), once", async () => {
+    await rerunMigration(db, "20261203070019_y3_y1_more_starters.sql");
+    await rerunMigration(db, "20261203070019_y3_y1_more_starters.sql");
+    const { rows } = await db.query<{ name: string; role: string; minutes: number | null }>(
+      `select p.display_name as name, l.role::text as role, s.minutes_played as minutes
+       from public.lineups l join public.players p on p.id = l.player_id
+       left join public.player_match_stats s on s.fixture_id = l.fixture_id and s.player_id = l.player_id
+       where l.fixture_id = $1 and p.display_name in ('Adewale', 'Muiz', 'Ayodeji') order by 1`,
+      [F2],
+    );
+    expect(rows).toEqual([
+      { name: "Adewale", role: "starter", minutes: 50 },
+      { name: "Ayodeji", role: "starter", minutes: 50 },
+      { name: "Muiz", role: "starter", minutes: 50 },
+    ]);
+    const n = await db.query<{ n: number }>("select count(*)::int as n from public.lineups where fixture_id = $1", [F2]);
+    expect(n.rows[0].n).toBe(11);
   });
 });
