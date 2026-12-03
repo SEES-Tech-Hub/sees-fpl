@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { RankingPodium } from "@/components/fantasy/ranking-podium";
-import { FormLine } from "@/components/fantasy/ranking-rows";
 import { RankingTable } from "@/components/fantasy/ranking-table";
 import { RankingsShare } from "@/components/fantasy/rankings-share";
 import { RankingTabs, YearChips } from "@/components/fantasy/ranking-tabs";
@@ -10,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getMyManager, getOptionalFantasyUser, getRankings } from "@/lib/fantasy/api";
 import { ordinal } from "@/lib/fantasy/format";
-import type { RankingPage, RankingRow, RankingScope } from "@/lib/fantasy/types";
+import type { RankingScope } from "@/lib/fantasy/types";
 import { cn } from "@/lib/utils";
 import { pageMeta } from "@/lib/seo";
 
@@ -75,26 +74,43 @@ async function Rankings({ searchParams }: { searchParams: PageProps<"/fantasy/ra
         <YearChips active={activeYear} href={Object.fromEntries([1, 2, 3, 4, 5].map((y) => [y, href(y)]))} />
       )}
 
-      {!ranking.me &&
-        (!user ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-            <Link href="/login?next=/fantasy" className="font-medium text-primary underline-offset-4 hover:underline">
-              Sign in
-            </Link>{" "}
-            to play and see your rank.
-          </p>
-        ) : !manager ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-            <Link href="/fantasy/squad" className="font-medium text-primary underline-offset-4 hover:underline">
-              Create your team
-            </Link>{" "}
-            to appear in the rankings.
-          </p>
-        ) : activeYear ? (
-          <p className="text-sm text-muted-foreground">You&apos;re not in Year {activeYear}&apos;s ranking.</p>
-        ) : byMatchday ? (
-          <p className="text-sm text-muted-foreground">Your team didn&apos;t play Matchday {ranking.matchdayNumber}.</p>
-        ) : null)}
+      {ranking.me ? (
+        <section aria-label="Your rank" className="flex items-center justify-between rounded-xl bg-highlight px-4 py-3 text-highlight-foreground shadow-card">
+          <div className="min-w-0">
+            <p className="text-xs opacity-80">
+              Your rank{activeYear ? ` in Year ${activeYear}` : byMatchday ? ` on Matchday ${ranking.matchdayNumber}` : ""}
+            </p>
+            <p className="font-heading text-display font-bold tabular-nums">
+              {ordinal(ranking.me.rank)}
+              <span className="ml-1 text-base font-normal opacity-80">of {ranking.totalManagers}</span>
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs opacity-80">Points</p>
+            <p className="font-heading text-display font-bold tabular-nums">
+              {byMatchday ? ranking.me.lastMatchdayPoints : ranking.me.totalPoints}
+            </p>
+          </div>
+        </section>
+      ) : !user ? (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+          <Link href="/login?next=/fantasy" className="font-medium text-primary underline-offset-4 hover:underline">
+            Sign in
+          </Link>{" "}
+          to play and see your rank.
+        </p>
+      ) : !manager ? (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+          <Link href="/fantasy/squad" className="font-medium text-primary underline-offset-4 hover:underline">
+            Create your team
+          </Link>{" "}
+          to appear in the rankings.
+        </p>
+      ) : activeYear ? (
+        <p className="text-sm text-muted-foreground">You&apos;re not in Year {activeYear}&apos;s ranking.</p>
+      ) : byMatchday ? (
+        <p className="text-sm text-muted-foreground">Your team didn&apos;t play Matchday {ranking.matchdayNumber}.</p>
+      ) : null}
 
       {ranking.rows.length > 0 && (
         <div className="flex items-center justify-between gap-3">
@@ -138,7 +154,7 @@ async function Rankings({ searchParams }: { searchParams: PageProps<"/fantasy/ra
             />
           )}
           {tableRows.length > 0 && (
-            <RankingTable rows={tableRows} me={ranking.me} linkToPoints={Boolean(manager)} pinMe={false} mode={byMatchday ? "matchday" : "total"} />
+            <RankingTable rows={tableRows} me={ranking.me} linkToPoints={Boolean(manager)} mode={byMatchday ? "matchday" : "total"} />
           )}
         </>
       )}
@@ -160,42 +176,6 @@ async function Rankings({ searchParams }: { searchParams: PageProps<"/fantasy/ra
           </Button>
         </nav>
       )}
-
-      {ranking.me && <MyRankCard ranking={ranking} me={ranking.me} byMatchday={byMatchday} activeYear={activeYear} />}
     </>
-  );
-}
-
-/**
- * Your rank, pinned to the bottom of the screen above the dock while you
- * scroll the table: the rank, your recent form, your points, and how far
- * behind the next place you are. Tap it for your points and rank history.
- */
-function MyRankCard({ ranking, me, byMatchday, activeYear }: { ranking: RankingPage; me: RankingRow; byMatchday: boolean; activeYear: number | null }) {
-  const points = byMatchday ? me.lastMatchdayPoints : me.totalPoints;
-  const where = activeYear ? ` in Year ${activeYear}` : byMatchday ? ` on Matchday ${ranking.matchdayNumber}` : "";
-  const note = ranking.chasing
-    ? `${ranking.chasing.behind} behind ${ordinal(ranking.chasing.rank)}`
-    : me.rank === 1
-      ? "Top of the table"
-      : null;
-  return (
-    <Link
-      href="/fantasy/points"
-      aria-label={`Your rank${where}: ${ordinal(me.rank)} of ${ranking.totalManagers}, ${points} points${note ? `, ${note}` : ""}. Open your points.`}
-      className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-2xl bg-highlight px-4 py-3 text-highlight-foreground shadow-raised transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring active:scale-[0.98] lg:bottom-4"
-    >
-      <div className="flex flex-col">
-        <span className="text-xs font-semibold">You{where}</span>
-        <span className="font-heading text-[1.75rem] leading-none font-bold tabular-nums">{ordinal(me.rank)}</span>
-      </div>
-      {!byMatchday && me.form.length > 1 && <FormLine form={me.form} className="h-7 w-16" />}
-      <div className="min-w-0 flex-1 text-right">
-        <span className="block text-sm font-bold tabular-nums">
-          {points} pts <span className="font-normal opacity-80">of {ranking.totalManagers}</span>
-        </span>
-        <span className="block truncate text-xs">{note ? `${note} · ` : ""}tap for history</span>
-      </div>
-    </Link>
   );
 }
