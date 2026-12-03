@@ -1,15 +1,21 @@
 "use client";
 
-import { motion, MotionConfig } from "motion/react";
-import { CircuitPattern } from "@/components/fantasy/patterns";
 import { ordinal } from "@/lib/fantasy/format";
 import type { JourneyStep, RankJourney } from "@/lib/fantasy/rank-history";
 import { cn } from "@/lib/utils";
 
 // Rank history on the Points tab: the overall rank after every matchday as a
 // line, 1st at the top, so a slide down the table reads as a line going down.
-// The line draws itself in from Matchday 1 the first time the card is on
-// screen; matchdays still to come are a faint dotted line.
+// The line draws itself in from Matchday 1 when the page opens, with plain
+// CSS: the chart is fully drawn without it (reduced motion, or a phone that
+// holds animations back), so it never depends on an animation finishing.
+// Matchdays still to come are a faint dotted line.
+
+const DRAW_CSS = `@keyframes rank-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes rank-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:no-preference){
+.rank-line{stroke-dasharray:1;animation:rank-draw .9s ease-in-out both}
+.rank-dot{transform-box:fill-box;transform-origin:center;animation:rank-pop .35s cubic-bezier(.2,.9,.3,1.3) both}}`;
 
 const W = 340;
 const H = 176;
@@ -45,16 +51,14 @@ export function RankHistoryCard({ journey, matchdayNumbers }: { journey: RankJou
   const x = (n: number) => xOf.get(n) ?? LEFT;
   const pts = steps.map((s) => [x(s.matchdayNumber), y(s.rank)] as const);
   const line = pts.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`).join(" ");
-  const area = pts.length > 1 ? `${line} L${pts.at(-1)![0].toFixed(1)} ${H - BOTTOM} L${pts[0][0].toFixed(1)} ${H - BOTTOM} Z` : "";
   const future = numbers.filter((n) => n > now.matchdayNumber);
   const futureLine = future.length ? `M${x(now.matchdayNumber)} ${y(now.rank)} ` + future.map((n) => `L${x(n)} ${y(now.rank)}`).join(" ") : "";
   const mid = yMax >= 10 ? yMax / 2 : Math.round((yMax + 1) / 2);
   const summary = steps.map((s) => `${ordinal(s.rank)} after Matchday ${s.matchdayNumber}`).join(", ");
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <section aria-label="Rank history" className="relative overflow-hidden rounded-xl bg-pitch p-4 text-brand-foreground dark:text-foreground">
-        <CircuitPattern />
         <div className="relative flex items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-[0.06em] text-brand-light uppercase">Overall rank</p>
@@ -73,6 +77,7 @@ export function RankHistoryCard({ journey, matchdayNumbers }: { journey: RankJou
         </div>
 
         <svg role="img" aria-label={`Rank by matchday: ${summary}`} viewBox={`0 0 ${W} ${H}`} className="relative mt-3 w-full overflow-visible">
+          <style>{DRAW_CSS}</style>
           {[1, mid, yMax].map((r, i) => (
             <g key={r}>
               <line
@@ -89,44 +94,16 @@ export function RankHistoryCard({ journey, matchdayNumbers }: { journey: RankJou
               </text>
             </g>
           ))}
-          {area && (
-            <motion.path
-              d={area}
-              className="fill-brand-light/10"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.5, duration: 0.5 }}
-            />
-          )}
           {futureLine && <path d={futureLine} fill="none" className="stroke-brand-light/25" strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
           {pts.length > 1 && (
-            <motion.path
-              d={line}
-              fill="none"
-              className="stroke-brand-light"
-              strokeWidth={3}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
-              whileInView={{ pathLength: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.9, ease: "easeInOut" }}
-            />
+            <path d={line} pathLength={1} fill="none" className="rank-line stroke-brand-light" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
           )}
           {steps.map((s, i) => {
             const [px, py] = pts[i];
             const last = i === steps.length - 1;
             const best = journey.best?.matchdayNumber === s.matchdayNumber;
             return (
-              <motion.g
-                key={s.matchdayNumber}
-                initial={{ opacity: 0, scale: 0.4 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: (i / Math.max(1, steps.length - 1)) * 0.9, type: "spring", stiffness: 420, damping: 22 }}
-                style={{ transformOrigin: `${px}px ${py}px` }}
-              >
+              <g key={s.matchdayNumber} className="rank-dot" style={{ animationDelay: `${(i / Math.max(1, steps.length - 1)) * 0.9}s` }}>
                 <circle
                   cx={px}
                   cy={py}
@@ -142,7 +119,7 @@ export function RankHistoryCard({ journey, matchdayNumbers }: { journey: RankJou
                 >
                   {ordinal(s.rank)}
                 </text>
-              </motion.g>
+              </g>
             );
           })}
           {numbers.map((n) => (
@@ -171,7 +148,7 @@ export function RankHistoryCard({ journey, matchdayNumbers }: { journey: RankJou
           <Tile label="Top spot" value={journey.leadBy !== null ? String(journey.leadBy) : "–"} note="points clear" />
         )}
       </div>
-    </MotionConfig>
+    </>
   );
 }
 
