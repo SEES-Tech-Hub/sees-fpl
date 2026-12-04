@@ -96,15 +96,29 @@ export type CorrectionResult = {
   recalculation: RecalculationOutcome;
 };
 
+/** Forfeit scores where football's 3-0 is wrong. Sets sports use sets_to_win in the database. */
+const WALKOVER_POINTS: Record<string, number> = { basketball: 20 };
+
+async function walkoverPointsFor(supabase: AdminSupabase, fixtureId: string): Promise<number | undefined> {
+  const { data } = await supabase
+    .from("fixtures")
+    .select("event:events ( sport:sports ( slug ) )")
+    .eq("id", fixtureId)
+    .maybeSingle();
+  const slug = (data?.event as { sport: { slug: string } | null } | null | undefined)?.sport?.slug;
+  return slug ? WALKOVER_POINTS[slug] : undefined;
+}
+
 /**
- * Records a walkover: the awarded team wins 3-0 (or `points`) and no player
- * scores fantasy points. Only before the fixture has any events.
+ * Records a walkover: the awarded team wins 3-0 (20-0 in basketball, or
+ * `points`) and no player scores fantasy points. Only before any events.
  */
 export async function recordWalkover(input: unknown): Promise<ActionResult<{ event: MatchEvent; recalculation: RecalculationOutcome }>> {
   return runAdminAction("corrections.walkover", async ({ supabase }) => {
     const parsed = parseInput(recordWalkoverInput, input);
     if (!parsed.ok) return parsed.result;
-    const { fixtureId, awardedTeamId, clientEventId, points } = parsed.data;
+    const { fixtureId, awardedTeamId, clientEventId } = parsed.data;
+    const points = parsed.data.points ?? (await walkoverPointsFor(supabase, fixtureId));
 
     const result = await recordMatchEvent({
       type: "walkover",

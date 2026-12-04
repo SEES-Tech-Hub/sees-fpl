@@ -187,7 +187,7 @@ export const recordWalkoverInput = z.object({
   fixtureId: id,
   awardedTeamId: id,
   clientEventId: id,
-  /** The awarded score. Bolu's default is 3 (football: 3-0). */
+  /** The awarded score. Default 3 (football: 3-0); basketball 20 (corrections.ts). */
   points: z.number().int().min(1).max(99).optional(),
 });
 

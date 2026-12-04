@@ -135,3 +135,4 @@
 - 2026-12-03: Monopoly added as a board game; Ludo (gold Y3, silver Y4, bronze Y2) and Monopoly (gold Y5, silver Y4, bronze Y3) placings in. (Tayo)
 - 2026-12-03: Y3 v Y1: Adewale, Muiz and Ayodeji added as Year 3 starters (appearances and minutes). (Tayo)
 - 2026-12-03: Rank chart on Points shows on phones (CSS draw-in, visible without it); Rankings back to the 'Your rank' card at the top. (Tayo)
+- 4 Dec: basketball walkovers are 20–0. The admin walkover button now sends 20 for basketball, and a migration turns the 3 Dec 3–0 walkover into 20–0.
