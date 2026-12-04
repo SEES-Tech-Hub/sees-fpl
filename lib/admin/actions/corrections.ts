@@ -97,7 +97,7 @@ export type CorrectionResult = {
 };
 
 /** Forfeit scores where football's 3-0 is wrong. Sets sports use sets_to_win in the database. */
-const WALKOVER_POINTS: Record<string, number> = { basketball: 20 };
+const WALKOVER_POINTS: Record<string, number> = { basketball: 20, handball: 10 };
 
 async function walkoverPointsFor(supabase: AdminSupabase, fixtureId: string): Promise<number | undefined> {
   const { data } = await supabase
@@ -110,7 +110,7 @@ async function walkoverPointsFor(supabase: AdminSupabase, fixtureId: string): Pr
 }
 
 /**
- * Records a walkover: the awarded team wins 3-0 (20-0 in basketball, or
+ * Records a walkover: the awarded team wins 3-0 (20-0 in basketball, 10-0 in handball, or
  * `points`) and no player scores fantasy points. Only before any events.
  */
 export async function recordWalkover(input: unknown): Promise<ActionResult<{ event: MatchEvent; recalculation: RecalculationOutcome }>> {
