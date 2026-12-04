@@ -138,3 +138,4 @@
 - 4 Dec: basketball walkovers are 20–0. The admin walkover button now sends 20 for basketball, and a migration turns the 3 Dec 3–0 walkover into 20–0.
 - 4 Dec: handball walkovers are 10–0. The admin walkover button now sends 10 for handball, and a migration turns the 1 Dec 3–0 walkover into 10–0.
 - 4 Dec: Render setup (render.yaml, /api/health, Node 22 pin, start:render with a 400 MB heap) after Vercel Hobby paused the project.
+- 4 Dec: Y4 3–1 Y3 second half entered from the officials' log (2 goals, 3 subs, a yellow, full time 09:00); the clock stops.
