@@ -145,3 +145,4 @@
 - 4 Dec: Y5 v Y1, Omosh on for Wizz.
 - 4 Dec: volleyball best-loser Y3 2–0 Y1 (15–9, 15–10); Year 3 into semi-final B.
 - 4 Dec: live push (server-sent events on /api/stream): console writes reach every open page in a second or two; polling drops to every 60 s as a fallback.
+- 4 Dec: docs/scaling-incident-dec-2026.md: the outage, hosting move and live push, with the reasoning behind each decision.
