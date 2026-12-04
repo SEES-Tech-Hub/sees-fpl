@@ -14,16 +14,16 @@
 --          by Micheal ("Phenomenal")                     4–1
 --   10:32  Full time. Man of the match: Manuel.
 -- Half-time times aren't known: first half ends 10:15, second starts 10:17.
--- Fame came on for Ife; the time isn't known, so it's at the start of the
--- second half.
+-- Fame came on for Ife, and Omosh for Wizz; the times aren't known, so both
+-- are at the start of the second half (Omosh had to be on before 10:24).
 --
 -- Year 5's XI from the team sheet: Jeager ("Jaeger"), Valentino, Tobe,
 -- Qudus, Manuel, Anifowoshe, Wizz, Praise, Kolade, Ife and Micheal
 -- ("Phenomenal").
 --
 -- Still to come (asked of the officials):
---   * Omosh came on and went off in the second half: times not known yet,
---     so he has the assist but no minutes.
+--   * Omosh also went off later in the second half: when, and for whom, isn't
+--     known, so he's left on to full time.
 --   * Year 1's XI. Without it, David and John count as starters.
 --
 -- Fixed client event ids: safe to run twice.
@@ -77,6 +77,11 @@ begin
               (select id from public.players where team_id = y5 and display_name = 'Ife'),
               (select id from public.players where team_id = y5 and display_name = 'Fame'),
               timestamptz '2026-12-04 09:17:30+00', 'home');
+      insert into public.match_events (fixture_id, client_event_id, type, period, team_id, player_id, other_player_id, occurred_at, side)
+      values (f, '45839def-b082-4734-980a-d9874c7c1b50', 'substitution', 'second_half', y5,
+              (select id from public.players where team_id = y5 and display_name = 'Wizz'),
+              (select id from public.players where team_id = y5 and display_name = 'Omosh'),
+              timestamptz '2026-12-04 09:17:45+00', 'home');
     end if;
 
     v_player := (select id from public.players
