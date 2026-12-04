@@ -17,6 +17,7 @@ import {
   toRecordEventArgs,
 } from "./commands";
 import { toLiveError, toLiveErrorFromThrown } from "./errors";
+import { publishFixture } from "./push";
 import { liveTags } from "./tags";
 import type {
   ActionResult,
@@ -35,7 +36,8 @@ import type {
 //   1. checks the request is well formed (anyone can call a server action),
 //   2. calls a database function as the signed-in user. The database decides
 //      who may do what (console holder, admin) and what the match allows,
-//   3. expires the cached pages for the fixture,
+//   3. expires the cached pages for the fixture and pushes its new state to
+//      every open page (lib/live/push.ts),
 //   4. returns { ok: true, data } or { ok: false, error }. They never throw
 //      for expected problems, so the console can show error.message as it is.
 //
@@ -54,6 +56,8 @@ function failure(error: LiveError): { ok: false; error: LiveError } {
 function expireFixture(fixtureId: string) {
   updateTag(liveTags.fixture(fixtureId));
   updateTag(liveTags.fixtureList);
+  // Push the new state to every open page now (lib/live/push.ts).
+  publishFixture(fixtureId);
 }
 
 /** Record one event: kickoff, goal, card, substitution, full time and so on. */
