@@ -139,3 +139,4 @@
 - 4 Dec: handball walkovers are 10–0. The admin walkover button now sends 10 for handball, and a migration turns the 1 Dec 3–0 walkover into 10–0.
 - 4 Dec: Render setup (render.yaml, /api/health, Node 22 pin, start:render with a 400 MB heap) after Vercel Hobby paused the project.
 - 4 Dec: Y4 3–1 Y3 second half entered from the officials' log (2 goals, 3 subs, a yellow, full time 09:00); the clock stops.
+- 4 Dec: Y4 v Y3 lineups set; Benz removed from Year 4's XI (came on late for Davidson).

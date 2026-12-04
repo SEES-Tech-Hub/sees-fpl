@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, rerunMigration } from "./db";
 
 const MIGRATION = "20261204120134_y4_y3_second_half.sql";
+const BENZ = "20261204121452_y4_y3_benz_off_the_bench.sql";
 const F = "8736cf48-5b5a-4656-a028-da912613ca89";
 let db: PGlite;
 
@@ -50,6 +51,8 @@ beforeAll(async () => {
       ('${F}', gen_random_uuid(), 'substitution', 'second_half', ${t(4)}, ${p(4, "Davidson")}, ${p(4, "Benz")}, null, null, '2026-12-04 07:35:57+00', 'home');`);
   await rerunMigration(db, MIGRATION);
   await rerunMigration(db, MIGRATION);
+  await rerunMigration(db, BENZ);
+  await rerunMigration(db, BENZ);
 }, 180_000);
 
 afterAll(async () => {
@@ -77,10 +80,14 @@ describe("Y4 v Y3, 4 Dec", () => {
     ]);
   });
 
-  it("sets both starting XIs, 11 a side", async () => {
+  it("sets both starting XIs: Year 3 eleven, Year 4 ten (Benz came on late)", async () => {
     const { rows } = await db.query<{ year: number; n: number }>(
       `select t.year, count(*)::int as n from public.lineups l join public.teams t on t.id = l.team_id
        where l.fixture_id = $1 and l.role = 'starter' group by t.year order by t.year`, [F]);
-    expect(rows).toEqual([{ year: 3, n: 11 }, { year: 4, n: 11 }]);
+    expect(rows).toEqual([{ year: 3, n: 11 }, { year: 4, n: 10 }]);
+    const benz = await db.query<{ started: boolean }>(
+      `select s.started from public.player_match_stats s join public.players p on p.id = s.player_id
+       where s.fixture_id = $1 and p.display_name = 'Benz'`, [F]);
+    expect(benz.rows).toEqual([{ started: false }]);
   });
 });
