@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start:render": "node --max-old-space-size=400 node_modules/next/dist/bin/next start"
   },
   "engines": {
     "node": ">=22.19"
