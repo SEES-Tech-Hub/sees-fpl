@@ -91,3 +91,14 @@ describe("Y4 v Y3, 4 Dec", () => {
     expect(benz.rows).toEqual([{ started: false }]);
   });
 });
+
+describe("Y4 v Y3 Man of the Match", () => {
+  it("is Alvin, once", async () => {
+    await rerunMigration(db, "20261204122500_y4_y3_motm_alvin.sql");
+    await rerunMigration(db, "20261204122500_y4_y3_motm_alvin.sql");
+    const { rows } = await db.query<{ name: string }>(
+      `select p.display_name as name from public.match_events e join public.players p on p.id = e.player_id
+       where e.fixture_id = $1 and e.type = 'man_of_the_match' and e.voided_at is null`, [F]);
+    expect(rows).toEqual([{ name: "Alvin" }]);
+  });
+});

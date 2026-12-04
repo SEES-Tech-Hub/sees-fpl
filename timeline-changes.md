@@ -140,3 +140,4 @@
 - 4 Dec: Render setup (render.yaml, /api/health, Node 22 pin, start:render with a 400 MB heap) after Vercel Hobby paused the project.
 - 4 Dec: Y4 3–1 Y3 second half entered from the officials' log (2 goals, 3 subs, a yellow, full time 09:00); the clock stops.
 - 4 Dec: Y4 v Y3 lineups set; Benz removed from Year 4's XI (came on late for Davidson).
+- 4 Dec: Y5 4–1 Y1 entered from the officials' notes and channel commentary (penalty scorer and Year 1 XI still to come); Alvin Man of the Match in Y4 v Y3.
