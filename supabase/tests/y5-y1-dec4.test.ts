@@ -53,7 +53,7 @@ describe("Y5 v Y1, 4 Dec", () => {
     ]);
   });
 
-  it("gives Manuel two assists and Man of the Match, and Year 5 eleven starters; Fame on for Ife", async () => {
+  it("gives Manuel two assists and Man of the Match, and Year 5 eleven starters; Fame on for Ife, Omosh for Wizz", async () => {
     const s = await db.query<{ assists: number; motm: boolean }>(
       `select s.assists, s.man_of_the_match as motm from public.player_match_stats s join public.players p on p.id = s.player_id
        where s.fixture_id = $1 and p.display_name = 'Manuel'`, [F]);
@@ -64,6 +64,6 @@ describe("Y5 v Y1, 4 Dec", () => {
       `select o.display_name || '>' || n.display_name as line from public.match_events e
        join public.players o on o.id = e.player_id join public.players n on n.id = e.other_player_id
        where e.fixture_id = $1 and e.type = 'substitution' and e.voided_at is null`, [F]);
-    expect(sub.rows.map((r) => r.line)).toEqual(["Ife>Fame"]);
+    expect(sub.rows.map((r) => r.line).sort()).toEqual(["Ife>Fame", "Wizz>Omosh"]);
   });
 });
