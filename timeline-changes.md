@@ -137,3 +137,4 @@
 - 2026-12-03: Rank chart on Points shows on phones (CSS draw-in, visible without it); Rankings back to the 'Your rank' card at the top. (Tayo)
 - 4 Dec: basketball walkovers are 20–0. The admin walkover button now sends 20 for basketball, and a migration turns the 3 Dec 3–0 walkover into 20–0.
 - 4 Dec: handball walkovers are 10–0. The admin walkover button now sends 10 for handball, and a migration turns the 1 Dec 3–0 walkover into 10–0.
+- 4 Dec: Render setup (render.yaml, /api/health, Node 22 pin, start:render with a 400 MB heap) after Vercel Hobby paused the project.
