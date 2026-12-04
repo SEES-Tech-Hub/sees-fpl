@@ -8,7 +8,7 @@ const F = "a15d6553-11ba-42f2-9c85-6dece18839b9";
 let db: PGlite;
 
 const players: Record<number, string[]> = {
-  5: ["Jeager", "Valentino", "Tobe", "Qudus", "Manuel", "Anifowoshe", "Wizz", "Praise", "Kolade", "Ife", "Omosh", "Fame"],
+  5: ["Jeager", "Valentino", "Tobe", "Qudus", "Manuel", "Anifowoshe", "Wizz", "Praise", "Kolade", "Ife", "Micheal", "Omosh", "Fame"],
   1: ["David", "John"],
 };
 
@@ -49,16 +49,21 @@ describe("Y5 v Y1, 4 Dec", () => {
        from public.match_events e left join public.players p on p.id = e.player_id left join public.players a on a.id = e.other_player_id
        where e.fixture_id = $1 and e.type = 'goal' and e.voided_at is null order by e.occurred_at`, [F]);
     expect(goals.rows.map((r) => r.line)).toEqual([
-      "Praise (Manuel)", "David (John)", "Kolade (Omosh)", "Anifowoshe (Manuel)", "? pen",
+      "Praise (Manuel)", "David (John)", "Kolade (Omosh)", "Anifowoshe (Manuel)", "Micheal (Fame) pen",
     ]);
   });
 
-  it("gives Manuel two assists and Man of the Match, and Year 5 ten starters", async () => {
+  it("gives Manuel two assists and Man of the Match, and Year 5 eleven starters; Fame on for Ife", async () => {
     const s = await db.query<{ assists: number; motm: boolean }>(
       `select s.assists, s.man_of_the_match as motm from public.player_match_stats s join public.players p on p.id = s.player_id
        where s.fixture_id = $1 and p.display_name = 'Manuel'`, [F]);
     expect(s.rows).toEqual([{ assists: 2, motm: true }]);
     const xi = await db.query<{ n: number }>(`select count(*)::int as n from public.lineups where fixture_id = $1`, [F]);
-    expect(xi.rows[0].n).toBe(10);
+    expect(xi.rows[0].n).toBe(11);
+    const sub = await db.query<{ line: string }>(
+      `select o.display_name || '>' || n.display_name as line from public.match_events e
+       join public.players o on o.id = e.player_id join public.players n on n.id = e.other_player_id
+       where e.fixture_id = $1 and e.type = 'substitution' and e.voided_at is null`, [F]);
+    expect(sub.rows.map((r) => r.line)).toEqual(["Ife>Fame"]);
   });
 });
