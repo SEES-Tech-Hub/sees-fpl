@@ -141,3 +141,4 @@
 - 4 Dec: Y4 3–1 Y3 second half entered from the officials' log (2 goals, 3 subs, a yellow, full time 09:00); the clock stops.
 - 4 Dec: Y4 v Y3 lineups set; Benz removed from Year 4's XI (came on late for Davidson).
 - 4 Dec: Y5 4–1 Y1 entered from the officials' notes and channel commentary (penalty scorer and Year 1 XI still to come); Alvin Man of the Match in Y4 v Y3.
+- 4 Dec: Y5 v Y1 penalty is Micheal's (assist Fame, on for Ife); Calm on for Savid in Y4 v Y3.

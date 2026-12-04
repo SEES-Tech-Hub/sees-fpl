@@ -11,7 +11,7 @@ let db: PGlite;
 
 const players: Record<number, string[]> = {
   4: ["Toheeb", "Hamad", "Success", "Alvin", "Kaba", "Sadon", "Dabby", "Benz", "Sarafa", "Davidson", "Olamilekan", "Chima", "Atom"],
-  3: ["Muiz", "Joker", "Anix", "Salahu", "Adewale", "Ojay", "Ayodeji", "Khalaf", "Ayobami", "Sam", "Charles", "Savid", "Joel", "Elijah", "Atom"],
+  3: ["Muiz", "Joker", "Anix", "Salahu", "Adewale", "Ojay", "Ayodeji", "Khalaf", "Ayobami", "Sam", "Charles", "Savid", "Joel", "Elijah", "Atom", "Calm"],
 };
 
 beforeAll(async () => {
@@ -100,5 +100,17 @@ describe("Y4 v Y3 Man of the Match", () => {
       `select p.display_name as name from public.match_events e join public.players p on p.id = e.player_id
        where e.fixture_id = $1 and e.type = 'man_of_the_match' and e.voided_at is null`, [F]);
     expect(rows).toEqual([{ name: "Alvin" }]);
+  });
+});
+
+describe("Y4 v Y3 Calm for Savid", () => {
+  it("adds the 08:59 sub once", async () => {
+    await rerunMigration(db, "20261204122858_y4_y3_calm_for_savid.sql");
+    await rerunMigration(db, "20261204122858_y4_y3_calm_for_savid.sql");
+    const { rows } = await db.query<{ n: number }>(
+      `select count(*)::int as n from public.match_events e join public.players o on o.id = e.player_id
+       join public.players n on n.id = e.other_player_id
+       where e.fixture_id = $1 and e.type = 'substitution' and o.display_name = 'Savid' and n.display_name = 'Calm'`, [F]);
+    expect(rows[0].n).toBe(1);
   });
 });
