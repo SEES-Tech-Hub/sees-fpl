@@ -14,7 +14,12 @@
 --   08:59  Y3 sub: "Schmiel" on, Savid off  -- NOT entered: no Schmiel in
 --          Year 3's squad. Add it once we know who that is.
 --   09:00  Full time, 3–1
--- Line-ups come in a later migration (none were set on the console).
+-- Starting XIs (none were set on the console), from the team sheets:
+--   Y4: Toheeb, Hamad, Success, Alvin (C), Kaba, Sadon, Dabby, Benz, Sarafa,
+--       Davidson, Olamilekan (GK)
+--   Y3: Muiz, Joker, Anix, Salahu, Adewale, Ojay, Ayodeji (C), Khalaf,
+--       Ayobami, Sam, Charles (GK)
+-- Substitutes get their minutes from the substitution events.
 --
 -- Fixed client event ids: safe to run twice. Any full time an official
 -- entered later is voided, as the match ended at 09:00.
@@ -34,6 +39,15 @@ begin
     raise notice 'y4_y3: fixture not found';
     return;
   end if;
+  insert into public.lineups (fixture_id, team_id, player_id, role)
+  select f, p.team_id, p.id, 'starter'::public.lineup_role
+  from public.players p
+  where (p.team_id = y4 and p.display_name in ('Toheeb', 'Hamad', 'Success', 'Alvin', 'Kaba', 'Sadon', 'Dabby',
+                                               'Benz', 'Sarafa', 'Davidson', 'Olamilekan'))
+     or (p.team_id = y3 and p.display_name in ('Muiz', 'Joker', 'Anix', 'Salahu', 'Adewale', 'Ojay', 'Ayodeji',
+                                               'Khalaf', 'Ayobami', 'Sam', 'Charles'))
+  on conflict (fixture_id, player_id) do nothing;
+
   if exists (select 1 from public.match_events where client_event_id = 'ca09eda5-4143-4f36-966e-68acc1a4d544') then
     raise notice 'y4_y3: already entered';
     return;
