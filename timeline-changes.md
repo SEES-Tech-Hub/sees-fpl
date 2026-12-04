@@ -143,3 +143,4 @@
 - 4 Dec: Y5 4–1 Y1 entered from the officials' notes and channel commentary (penalty scorer and Year 1 XI still to come); Alvin Man of the Match in Y4 v Y3.
 - 4 Dec: Y5 v Y1 penalty is Micheal's (assist Fame, on for Ife); Calm on for Savid in Y4 v Y3.
 - 4 Dec: Y5 v Y1, Omosh on for Wizz.
+- 4 Dec: volleyball best-loser Y3 2–0 Y1 (15–9, 15–10); Year 3 into semi-final B.
