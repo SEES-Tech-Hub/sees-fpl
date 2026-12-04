@@ -9,8 +9,8 @@ const F = "8736cf48-5b5a-4656-a028-da912613ca89";
 let db: PGlite;
 
 const players: Record<number, string[]> = {
-  4: ["Toheeb", "Success", "Alvin", "Dabby", "Chima", "Sarafa", "Atom", "Davidson", "Benz"],
-  3: ["Muiz", "Anix", "Ayodeji", "Savid", "Charles", "Joel", "Joker", "Adewale", "Elijah", "Atom"],
+  4: ["Toheeb", "Hamad", "Success", "Alvin", "Kaba", "Sadon", "Dabby", "Benz", "Sarafa", "Davidson", "Olamilekan", "Chima", "Atom"],
+  3: ["Muiz", "Joker", "Anix", "Salahu", "Adewale", "Ojay", "Ayodeji", "Khalaf", "Ayobami", "Sam", "Charles", "Savid", "Joel", "Elijah", "Atom"],
 };
 
 beforeAll(async () => {
@@ -75,5 +75,12 @@ describe("Y4 v Y3, 4 Dec", () => {
       "substitution Alvin>Atom 07:59",
       "full_time  08:00",
     ]);
+  });
+
+  it("sets both starting XIs, 11 a side", async () => {
+    const { rows } = await db.query<{ year: number; n: number }>(
+      `select t.year, count(*)::int as n from public.lineups l join public.teams t on t.id = l.team_id
+       where l.fixture_id = $1 and l.role = 'starter' group by t.year order by t.year`, [F]);
+    expect(rows).toEqual([{ year: 3, n: 11 }, { year: 4, n: 11 }]);
   });
 });
