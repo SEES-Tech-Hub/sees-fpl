@@ -87,32 +87,37 @@ export async function getFixtureVersion(fixtureId: string): Promise<{ state: Fix
   "use cache";
   cacheLife(LIFE);
   cacheTag(liveTags.fixture(fixtureId));
-  return lastGood(`fixtureVersion:${fixtureId}`, async () => {
+  return lastGood(`fixtureVersion:${fixtureId}`, () => loadFixtureVersion(fixtureId), 5000);
+}
 
-    if (!isUuid(fixtureId)) return null;
-    const supabase = createPublicClient();
-    const [fixture, events, lineups, race] = await Promise.all([
-      supabase.from("fixtures").select(STATE_COLUMNS).eq("id", fixtureId).maybeSingle(),
-      supabase.from("match_events").select("id, voided_at").eq("fixture_id", fixtureId),
-      supabase.from("lineups").select("set_at").eq("fixture_id", fixtureId),
-      supabase.from("race_entries").select("updated_at").eq("fixture_id", fixtureId),
-    ]);
-    if (fixture.error) throw new Error(`Couldn't load the fixture: ${fixture.error.message}`);
-    if (!fixture.data) return null;
+/**
+ * The same, read straight from the database with no cache: what the live
+ * push (lib/live/push.ts) sends the moment an official records something.
+ */
+export async function loadFixtureVersion(fixtureId: string): Promise<{ state: FixtureState; version: string } | null> {
+  if (!isUuid(fixtureId)) return null;
+  const supabase = createPublicClient();
+  const [fixture, events, lineups, race] = await Promise.all([
+    supabase.from("fixtures").select(STATE_COLUMNS).eq("id", fixtureId).maybeSingle(),
+    supabase.from("match_events").select("id, voided_at").eq("fixture_id", fixtureId),
+    supabase.from("lineups").select("set_at").eq("fixture_id", fixtureId),
+    supabase.from("race_entries").select("updated_at").eq("fixture_id", fixtureId),
+  ]);
+  if (fixture.error) throw new Error(`Couldn't load the fixture: ${fixture.error.message}`);
+  if (!fixture.data) return null;
 
-    const maxOf = (values: (string | number | null)[]) =>
-      values.reduce<string | number>((m, v) => (v !== null && v > m ? v : m), 0);
-    const ev = events.data ?? [];
-    const version = [
-      fixture.data.updated_at,
-      ev.length,
-      maxOf(ev.map((e) => e.id)),
-      ev.filter((e) => e.voided_at).length,
-      (lineups.data ?? []).length,
-      maxOf((lineups.data ?? []).map((l) => l.set_at)),
-      maxOf((race.data ?? []).map((r) => r.updated_at)),
-    ].join("|");
+  const maxOf = (values: (string | number | null)[]) =>
+    values.reduce<string | number>((m, v) => (v !== null && v > m ? v : m), 0);
+  const ev = events.data ?? [];
+  const version = [
+    fixture.data.updated_at,
+    ev.length,
+    maxOf(ev.map((e) => e.id)),
+    ev.filter((e) => e.voided_at).length,
+    (lineups.data ?? []).length,
+    maxOf((lineups.data ?? []).map((l) => l.set_at)),
+    maxOf((race.data ?? []).map((r) => r.updated_at)),
+  ].join("|");
 
-    return { state: toState(fixture.data as StateRow), version };
-  }, 5000);
+  return { state: toState(fixture.data as StateRow), version };
 }

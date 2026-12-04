@@ -501,6 +501,24 @@ Fans watching a match page tap a reaction (fire, shock, clap, laugh, heartbreak)
 - At most 40 reactions float at once, and at most 30 incoming per poll.
 - Before kick-off there's no button. After the window the button and crests stop taking taps, and the tray shows the final counts.
 
+## Live push (4 Dec)
+
+Public pages no longer wait for their next poll. Since the move to Render (one
+always-on server), every open page holds one connection to `/api/stream`
+(server-sent events). When a console action succeeds, `expireFixture` in
+`lib/live/actions.ts` calls `publishFixture` (`lib/live/push.ts`), which reads
+the fixture's new state once and sends it down every connection, so a goal
+shows in a second or two.
+
+- Browser side: `lib/live/live-stream.ts` (one EventSource per tab, closed while
+  the tab is hidden). `lib/live/use-live.ts` applies pushed states and polls
+  every 60 s while the push is connected, 30 s when it isn't.
+- Changes that don't go through the console (SQL Editor migrations, admin
+  fixture edits) still arrive by the poll.
+- It relies on there being one server. With several, they'd need to tell each
+  other (Supabase Realtime or Redis) before pushing.
+- `/api/stream` is deliberately not under `/api/live`, which Cloudflare caches.
+
 ## Rules the database enforces
 
 These rules hold whatever the app does. They're tested in 290+ database scenarios:

@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FixtureState } from "./live-state-types";
+import { subscribeToStream, useStreamConnected, type StreamMessage } from "./live-stream";
 import { parseTotals, type ReactionTotals } from "./reactions";
 
-// Keeping public pages live by polling the cached endpoints in app/api/live
-// (why polling, not Realtime: lib/live/live-state.ts).
+// Keeping public pages live. Since 4 Dec, changes are pushed the moment an
+// official records them (lib/live/push.ts, lib/live/live-stream.ts), and
+// polling the cached endpoints in app/api/live is the fallback: every
+// PUSHED_POLL_MS while the push is connected, POLL_MS when it isn't.
 //
 // - Polls every POLL_MS while the tab is visible, and stops when it's hidden.
 // - Coming back to the tab (or back online) fetches straight away.
@@ -19,6 +22,8 @@ import { parseTotals, type ReactionTotals } from "./reactions";
 // re-renders the page on the server.
 
 export const POLL_MS = 30_000;
+/** The fallback poll while pushes are arriving: catches SQL Editor fixes and missed messages. */
+export const PUSHED_POLL_MS = 60_000;
 const MAX_BACKOFF_MS = 60_000;
 
 export type LiveStatus = "live" | "reconnecting";
@@ -26,8 +31,11 @@ export type LiveStatus = "live" | "reconnecting";
 function usePoll<T>(url: string | null, onData: (data: T) => void, { immediate = false }: { immediate?: boolean } = {}): LiveStatus {
   const [status, setStatus] = useState<LiveStatus>("live");
   const onDataRef = useRef(onData);
+  const pushed = useStreamConnected();
+  const intervalRef = useRef(POLL_MS);
   useEffect(() => {
     onDataRef.current = onData;
+    intervalRef.current = pushed ? PUSHED_POLL_MS : POLL_MS;
   });
 
   useEffect(() => {
@@ -56,12 +64,12 @@ function usePoll<T>(url: string | null, onData: (data: T) => void, { immediate =
         onDataRef.current((await res.json()) as T);
         failures = 0;
         setStatus("live");
-        schedule(POLL_MS);
+        schedule(intervalRef.current);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
         failures += 1;
         setStatus("reconnecting");
-        schedule(Math.min(POLL_MS * 2 ** failures, MAX_BACKOFF_MS));
+        schedule(Math.min(intervalRef.current * 2 ** failures, MAX_BACKOFF_MS));
       }
     }
 
@@ -71,7 +79,7 @@ function usePoll<T>(url: string | null, onData: (data: T) => void, { immediate =
     };
 
     if (immediate) void tick();
-    else schedule(POLL_MS);
+    else schedule(intervalRef.current);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
     return () => {
@@ -83,7 +91,22 @@ function usePoll<T>(url: string | null, onData: (data: T) => void, { immediate =
     };
   }, [url, immediate]);
 
-  return status;
+  // A working push means the page is live even if a poll just failed.
+  return pushed ? "live" : status;
+}
+
+/** Whether timestamp `a` is later than `b`. */
+function newer(a: string, b: string) {
+  return Date.parse(a) > Date.parse(b);
+}
+
+/** Calls `onMessage` for every pushed fixture state while the component is mounted. */
+function useStream(onMessage: (message: StreamMessage) => void) {
+  const ref = useRef(onMessage);
+  useEffect(() => {
+    ref.current = onMessage;
+  });
+  useEffect(() => subscribeToStream((m) => ref.current(m)), []);
 }
 
 /**
@@ -92,20 +115,23 @@ function usePoll<T>(url: string | null, onData: (data: T) => void, { immediate =
  */
 export function useLiveFixtures(initial: FixtureState[]) {
   const [states, setStates] = useState(() => new Map(initial.map((f) => [f.id, f])));
-  const status = usePoll<{ fixtures: FixtureState[] }>("/api/live", (data) => {
+  const merge = useCallback((fixtures: FixtureState[]) => {
     setStates((prev) => {
       let changed = false;
       const next = new Map(prev);
-      for (const f of data.fixtures) {
+      for (const f of fixtures) {
         const old = prev.get(f.id);
-        if (!old || old.updatedAt !== f.updatedAt) {
+        // A poll can be older than a push already shown: only move forward.
+        if (!old || newer(f.updatedAt, old.updatedAt)) {
           next.set(f.id, f);
           changed = true;
         }
       }
       return changed ? next : prev;
     });
-  });
+  }, []);
+  useStream((m) => merge([m.state]));
+  const status = usePoll<{ fixtures: FixtureState[] }>("/api/live", (data) => merge(data.fixtures));
   return { states, status };
 }
 
@@ -131,14 +157,18 @@ export function useLiveFixture(fixtureId: string, initial: FixtureState, initial
   const [state, setState] = useState(initial);
   const [reactions, setReactions] = useState<{ totals: ReactionTotals | null; open: boolean } | null>(null);
   const versionRef = useRef(initialVersion);
+  const shownAt = useRef(initial.updatedAt);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const onData = useCallback(
-    (data: FixturePoll) => {
-      setState(data.state);
-      setReactions({ totals: parseTotals(data.reactions), open: data.reactionsOpen === true });
-      if (data.version !== versionRef.current) {
-        versionRef.current = data.version;
+  const apply = useCallback(
+    (next: FixtureState, version: string) => {
+      // A poll can be up to 30 s old (Cloudflare's cache): never step back
+      // from a newer state that was already pushed.
+      if (newer(shownAt.current, next.updatedAt)) return;
+      shownAt.current = next.updatedAt;
+      setState(next);
+      if (version !== versionRef.current) {
+        versionRef.current = version;
         // One refresh, 6–10 s later: after every server's 5 s memory cache
         // (lib/live/last-good.ts) has caught up, and spread out so a goal
         // doesn't hit the server all at once. (It used to refresh twice.)
@@ -148,6 +178,16 @@ export function useLiveFixture(fixtureId: string, initial: FixtureState, initial
     },
     [router],
   );
+  const onData = useCallback(
+    (data: FixturePoll) => {
+      apply(data.state, data.version);
+      setReactions({ totals: parseTotals(data.reactions), open: data.reactionsOpen === true });
+    },
+    [apply],
+  );
+  useStream((m) => {
+    if (m.id === fixtureId) apply(m.state, m.version);
+  });
   const status = usePoll(`/api/live/${fixtureId}`, onData, { immediate: true });
   return { state, status, reactions };
 }
@@ -162,6 +202,13 @@ export function useRefreshOnLiveChange() {
   const seen = useRef<Map<string, string> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useStream((m) => {
+    if (!seen.current) return;
+    if (seen.current.get(m.id) === m.state.updatedAt) return;
+    seen.current = new Map(seen.current).set(m.id, m.state.updatedAt);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => router.refresh(), 6000 + Math.random() * 4000);
+  });
   return usePoll<{ fixtures: FixtureState[] }>("/api/live", (data) => {
     const next = new Map(data.fixtures.map((f) => [f.id, f.updatedAt]));
     const before = seen.current;
