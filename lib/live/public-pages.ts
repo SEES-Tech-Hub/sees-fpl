@@ -4,7 +4,8 @@ import { lastGood } from "./last-good";
 import { getFixtureCards } from "./fixture-cards";
 import { createPublicClient } from "./public-client";
 import { getEventStandings, getMedalTable, getRaceResults } from "./results";
-import { getFootballStandings, getPlayerTotals, getSuspensions, getTopAssisters, getTopScorers } from "./stats";
+import { formGuide } from "./form-guide";
+import { getDefaultFootballEventId, getFootballStandings, getPlayerTotals, getSuspensions, getTopAssisters, getTopScorers } from "./stats";
 import { liveTags } from "./tags";
 import type { ResultFormat } from "./types";
 
@@ -69,21 +70,8 @@ export async function getTablesPage() {
       getFixtureCards(),
     ]);
 
-    // Form guide: each team's last five finished football results, oldest first.
-    const finished = cards
-      .filter((c) => c.sport.slug === "football" && (c.state.status === "full_time" || c.state.status === "walkover"))
-      .sort((a, b) => (a.kickoffAt ?? "").localeCompare(b.kickoffAt ?? ""));
-    const form: Record<string, ("W" | "D" | "L")[]> = {};
-    for (const c of finished) {
-      for (const side of ["home", "away"] as const) {
-        const team = c[side];
-        if (!team) continue;
-        const mine = side === "home" ? c.state.homeScore : c.state.awayScore;
-        const theirs = side === "home" ? c.state.awayScore : c.state.homeScore;
-        const r: "W" | "D" | "L" = c.state.winnerTeamId ? (c.state.winnerTeamId === team.id ? "W" : "L") : mine === theirs ? "D" : (mine ?? 0) > (theirs ?? 0) ? "W" : "L";
-        form[team.id] = [...(form[team.id] ?? []), r].slice(-5);
-      }
-    }
+    // Form guide: the table's own league matches only (form-guide.ts).
+    const form = formGuide(cards, await getDefaultFootballEventId());
 
     // Every other sport's group tables (basketball, volleyball, handball, board
     // games, table tennis mixed doubles), for the tables page's Sports tab.

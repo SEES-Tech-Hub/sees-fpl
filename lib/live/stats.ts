@@ -35,7 +35,7 @@ function queryFailed(what: string, error: { message: string }): never {
 }
 
 /** The football event used when no eventId is given (the oldest one). */
-const getDefaultFootballEventId = cache(async (): Promise<string | null> => {
+export const getDefaultFootballEventId = cache(async (): Promise<string | null> => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("events")
