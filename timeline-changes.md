@@ -149,3 +149,4 @@
 - 5 Dec: badminton (men) final Y4 2–0 Y3 (15–10, 15–8); gold Y4, silver Y3, bronze Y5.
 - 5 Dec: Y5 v Y1, Omosh-for-Wizz sub added (the applied migration predated it).
 - 5 Dec: Success's yellow card in Y4 v Y3 voided.
+- 5 Dec: Matchday 5 deadline moved to 09:30 WAT (Y4 v Y5 rescheduled to 10:00).
