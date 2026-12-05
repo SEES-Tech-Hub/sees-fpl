@@ -150,3 +150,4 @@
 - 5 Dec: Y5 v Y1, Omosh-for-Wizz sub added (the applied migration predated it).
 - 5 Dec: Success's yellow card in Y4 v Y3 voided.
 - 5 Dec: Matchday 5 deadline moved to 09:30 WAT (Y4 v Y5 rescheduled to 10:00).
+- 2026-12-05: Football table Form column now counts only the table's own matches (men's league); the women's Y3 1–0 Y4 had shown as an L for unbeaten Year 4 (lib/live/form-guide.ts).
