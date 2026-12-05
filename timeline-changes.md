@@ -147,3 +147,4 @@
 - 4 Dec: live push (server-sent events on /api/stream): console writes reach every open page in a second or two; polling drops to every 60 s as a fallback.
 - 4 Dec: docs/scaling-incident-dec-2026.md: the outage, hosting move and live push, with the reasoning behind each decision.
 - 5 Dec: badminton (men) final Y4 2–0 Y3 (15–10, 15–8); gold Y4, silver Y3, bronze Y5.
+- 5 Dec: Y5 v Y1, Omosh-for-Wizz sub added (the applied migration predated it).

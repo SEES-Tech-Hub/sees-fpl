@@ -66,4 +66,12 @@ describe("Y5 v Y1, 4 Dec", () => {
        where e.fixture_id = $1 and e.type = 'substitution' and e.voided_at is null`, [F]);
     expect(sub.rows.map((r) => r.line).sort()).toEqual(["Ife>Fame", "Wizz>Omosh"]);
   });
+
+  it("the Omosh-for-Wizz fix adds nothing when the sub is already there", async () => {
+    await rerunMigration(db, "20261205065840_y5_y1_omosh_for_wizz.sql");
+    await rerunMigration(db, "20261205065840_y5_y1_omosh_for_wizz.sql");
+    const { rows } = await db.query<{ n: number }>(
+      `select count(*)::int as n from public.match_events where fixture_id = $1 and type = 'substitution'`, [F]);
+    expect(rows[0].n).toBe(2);
+  });
 });
