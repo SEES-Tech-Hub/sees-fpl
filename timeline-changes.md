@@ -154,3 +154,4 @@
 - 2026-12-06: 5 Dec semi-finals entered from the channel: volleyball Y5 2–0 Y3 (SF A Y4 v Y2 teams only), basketball Y5 walkover over Y4 and Y3 28–24 Y1, handball Y3 beat Y4 on penalties (5–5, 2–1) and Y5 walkover over Y2; finals and third-place matches filled (20261205231032).
 - 2026-12-06: Table tennis singles medals from the organisers (men: Israel Y3, Abe Y2, Aloma Y3 & Sean Y4; women: Ope Y2, Kareemah Y4, Tolu Y3 & Florence Y3); event_placings now allows one row per athlete, so a year can win two medals in a singles event (20261205231512).
 - 2026-12-06: Football 5 Dec Y5 1–1 Y4 entered from the officials (Drey/Omosh, Alvin/Marshall, MOTM Marshall, both lineups and four subs; Year 5's "Newton"/Lateef left out, not in the squad) (20261206082641).
+- 2026-12-06: FPL price changes from the teams' 6 Dec lists (52 players in Years 2-5) and Year 1 down 0.5 except David (Adejare) and the keeper; positions unchanged (20261206162752).
