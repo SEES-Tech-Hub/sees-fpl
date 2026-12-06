@@ -48,7 +48,7 @@ const price = async (year: number, name: string) =>
 
 describe("price changes 6 Dec", () => {
   it("sets the new prices, each Alvin by his own year", async () => {
-    expect(await price(2, "Yasin")).toBe(100);
+    expect(await price(2, "Yasin")).toBe(95);
     expect(await price(3, "Muiz")).toBe(65);
     expect(await price(4, "Alvin")).toBe(115);
     expect(await price(5, "Alvin")).toBe(60);

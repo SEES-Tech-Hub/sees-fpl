@@ -2,7 +2,7 @@
 -- FPL price changes, 6 Dec (the teams' updated price lists)
 -- Owner: Tayo
 --
--- From the Years 2 to 5 price lists, and Year 1: "remove 0.5 from all their
+-- From the Years 2 to 5 price lists (Year 2: its "final prices" list, Yasin 9.5), and Year 1: "remove 0.5 from all their
 -- prices except Adejare and the keeper" (David "Adejare" and Inioluwa stay).
 -- Only prices that differ are listed below. A migration isn't stopped by the
 -- matchday-1 price lock (that guards the app); this is the organisers'
@@ -27,7 +27,7 @@ set price_tenths = v.price
 from (values
   -- Year 2
   (2, 'Khaleelah', 60), (2, 'Odolf', 55), (2, 'Esosa', 65), (2, 'Koreed', 45), (2, 'Samuel Achunine', 50),
-  (2, 'Cosy-Henry', 45), (2, 'Boye', 60), (2, 'Malik', 60), (2, 'Yasin', 100), (2, 'Samuel Azubuike', 65),
+  (2, 'Cosy-Henry', 45), (2, 'Boye', 60), (2, 'Malik', 60), (2, 'Yasin', 95), (2, 'Samuel Azubuike', 65),
   (2, 'Damisi', 45),
   -- Year 3
   (3, 'Ayodeji', 50), (3, 'Ayobami', 45), (3, 'Khalaf', 50), (3, 'Savid', 55), (3, 'Adewale', 65),
