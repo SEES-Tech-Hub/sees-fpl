@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Download, Link2, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,13 @@ import { cn } from "@/lib/utils";
 // post or a story, to download or send through the phone's share sheet.
 // The link (which previews as the match card) goes on WhatsApp or the
 // clipboard as before.
+//
+// The picture is fetched once, when the drawer opens (or the card or shape
+// changes), and that one file is the preview, the download and the share.
+// Phones only open the share sheet within a few seconds of the tap; on
+// Render's small server drawing the picture can take longer, so fetching it
+// after the tap made "Share picture" fail (8 Dec). Now the button waits for
+// the picture, and the tap goes straight to the share sheet.
 
 const noop = () => () => {};
 const canShareFiles = () => {
@@ -50,7 +57,8 @@ export function MatchShare({
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<ShareCard | null>(null);
   const [format, setFormat] = useState<ShareFormat>("post");
-  const [loaded, setLoaded] = useState<string | null>(null);
+  const [ready, setReady] = useState<{ src: string; file: File; url: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const [copied, setCopied] = useState(false);
   const shareFiles = useSyncExternalStore(noop, canShareFiles, () => false);
@@ -60,7 +68,40 @@ export function MatchShare({
   const src = card ? `/matches/${fixtureId}/share-image/${format}?card=${card}&v=${encodeURIComponent(stamp)}` : null;
   const link = () => window.location.href.split("?")[0];
 
+  // Fetch the picture for the current card and shape while the drawer is open.
+  useEffect(() => {
+    if (!open || !src) return;
+    let cancelled = false;
+    const name = `sees-games-${card}-${format}.png`;
+    fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.blob();
+      })
+      .then((blob) => {
+        if (cancelled) return;
+        setReady({ src, file: new File([blob], name, { type: "image/png" }), url: URL.createObjectURL(blob) });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(src);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, src, card, format]);
+
+  // Free each preview's memory once it's replaced.
+  useEffect(() => {
+    if (!ready) return;
+    const url = ready.url;
+    return () => URL.revokeObjectURL(url);
+  }, [ready]);
+
+  const current = ready && ready.src === src ? ready : null;
+  const making = !!src && !current && failed !== src;
+
   async function file() {
+    if (current) return current.file;
     const res = await fetch(src!);
     if (!res.ok) throw new Error(String(res.status));
     return new File([await res.blob()], `sees-games-${card}-${format}.png`, { type: "image/png" });
@@ -84,9 +125,11 @@ export function MatchShare({
   }
 
   async function sharePicture() {
+    if (!current) return;
     setBusy("share");
     try {
-      await navigator.share({ files: [await file()], text: `${text} ${link()}` });
+      // Nothing is awaited before share(): the tap's permission to open the sheet is still fresh.
+      await navigator.share({ files: [current.file], text: `${text} ${link()}` });
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error("Couldn't share the picture. Try Download instead.");
     } finally {
@@ -167,25 +210,27 @@ export function MatchShare({
                   className="relative mx-auto flex w-full items-center justify-center rounded-xl bg-muted"
                   style={{ aspectRatio: format === "post" ? "4 / 5" : "9 / 16", maxHeight: "40vh" }}
                 >
-                  {open && (
+                  {current && (
                     // eslint-disable-next-line @next/next/no-img-element -- a generated PNG, shown as is
                     <img
-                      key={src}
-                      src={src}
+                      key={current.url}
+                      src={current.url}
                       alt={`${SHARE_CARD_LABEL[card]} picture`}
-                      onLoad={() => setLoaded(src)}
-                      className={cn("h-full max-h-[40vh] w-auto rounded-xl object-contain transition-opacity", loaded === src ? "opacity-100" : "opacity-0")}
+                      className="h-full max-h-[40vh] w-auto rounded-xl object-contain"
                     />
                   )}
-                  {loaded !== src && <Loader2 className="absolute size-6 animate-spin text-muted-foreground" aria-label="Making the picture" />}
+                  {making && <Loader2 className="absolute size-6 animate-spin text-muted-foreground" aria-label="Making the picture" />}
+                  {failed === src && !current && (
+                    <p className="px-4 text-center text-sm text-muted-foreground">Couldn&apos;t make the picture. Try Download, or close and open again.</p>
+                  )}
                 </div>
                 <Button size="lg" className="h-12 gap-2 text-[0.9375rem]" onClick={download} disabled={busy !== null}>
                   {busy === "download" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
                   Download image
                 </Button>
                 {shareFiles && (
-                  <Button size="lg" variant="secondary" className="h-12 gap-2 text-[0.9375rem]" onClick={sharePicture} disabled={busy !== null}>
-                    {busy === "share" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
+                  <Button size="lg" variant="secondary" className="h-12 gap-2 text-[0.9375rem]" onClick={sharePicture} disabled={busy !== null || !current}>
+                    {busy === "share" || making ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
                     Share picture…
                   </Button>
                 )}
