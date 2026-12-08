@@ -156,3 +156,4 @@
 - 2026-12-06: Football 5 Dec Y5 1–1 Y4 entered from the officials (Drey/Omosh, Alvin/Marshall, MOTM Marshall, both lineups and four subs; Year 5's "Newton"/Lateef left out, not in the squad) (20261206082641).
 - 2026-12-06: FPL price changes from the teams' 6 Dec lists (52 players in Years 2-5) and Year 1 down 0.5 except David (Adejare) and the keeper; positions unchanged (20261206162752).
 - 2026-12-06: Yasin's price set to 9.5 (Year 2's final list) in the unapplied 6 Dec price migration; Alvin, Success and Fame stay midfielders.
+- 2026-12-08: Handball final Y3 5–8 Y5 and third place walkover to Y4 (gold Y5, silver Y3, bronze Y4); swimming 25m freestyle medals from the channel as placings with names; unrecorded 25m finals cancelled (20261208115040).
