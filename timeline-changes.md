@@ -158,3 +158,4 @@
 - 2026-12-06: Yasin's price set to 9.5 (Year 2's final list) in the unapplied 6 Dec price migration; Alvin, Success and Fame stay midfielders.
 - 2026-12-08: Handball final Y3 5–8 Y5 and third place walkover to Y4 (gold Y5, silver Y3, bronze Y4); swimming 25m freestyle medals from the channel as placings with names; unrecorded 25m finals cancelled (20261208115040).
 - 2026-12-08: Volleyball final set 2 corrected to 25–20 (three Year 4 points weren't tapped before the set was ended); final stays Y4 2–0 (20261208184402).
+- 2026-12-08: Share picture fetched once when the share drawer opens and handed straight to the share sheet (it timed out on Render's slow server); push sends now log their outcome ([push] in Render's logs) instead of failing silently.

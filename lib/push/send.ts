@@ -18,7 +18,7 @@ export type PushPayload = { title: string; body: string; url: string; tag: strin
 
 const GOAL_DELAY_MS = 12_000;
 
-/** True when the VAPID keys are set (they are on Vercel; not on a laptop before setup). */
+/** True when the VAPID keys are set (they are on Render; not on a laptop before setup). */
 export function configuredPush() {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
@@ -31,12 +31,18 @@ export function configuredPush() {
 }
 
 export async function sendPush(topics: string[], payload: PushPayload): Promise<void> {
-  if (!configuredPush()) return;
+  if (!configuredPush()) {
+    console.warn("[push] VAPID keys not set; nothing sent", { tag: payload.tag });
+    return;
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("push_targets", { p_topics: topics });
+  if (error) console.error("[push] push_targets failed", { tag: payload.tag, error: error.message });
   if (error || !data?.length) return;
 
   const gone: string[] = [];
+  const failures: Record<string, number> = {};
+  let sent = 0;
   const body = JSON.stringify(payload);
   await Promise.allSettled(
     data.map(async (s) => {
@@ -46,13 +52,19 @@ export async function sendPush(topics: string[], payload: PushPayload): Promise<
           urgency: "high",
           topic: payload.tag.slice(0, 32).replace(/[^A-Za-z0-9_-]/g, ""),
         });
+        sent++;
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) gone.push(s.endpoint);
+        failures[String(status ?? "network")] = (failures[String(status ?? "network")] ?? 0) + 1;
       }
     }),
   );
   if (gone.length) await supabase.rpc("push_forget", { p_endpoints: gone });
+  // One line per send in the server log (Render's Logs tab). Failures used to
+  // vanish: a 403 on every send means the VAPID keys don't match the ones
+  // people subscribed with.
+  console.info("[push]", { tag: payload.tag, targets: data.length, sent, failures });
 }
 
 /** Events an official can undo: wait out the window and check it still stands. */
