@@ -84,6 +84,7 @@ export function BottomTabBar({ hasLiveMatch = false, role = "user", user }: Bott
 
       <motion.nav
         aria-label="Main"
+        data-dock=""
         initial={false}
         animate={{ y: hidden ? "calc(100% + 2rem)" : 0 }}
         transition={SPRING}

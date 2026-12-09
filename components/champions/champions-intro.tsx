@@ -96,12 +96,15 @@ export function ChampionsIntro({ data }: { data: ChampionsIntroData }) {
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
+    // Hides the mobile dock while the intro is up (globals.css), so it can't show through the fades.
+    html.dataset.takeover = "";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       html.style.overflow = before;
+      delete html.dataset.takeover;
       document.removeEventListener("keydown", onKey);
     };
   }, [open, close]);
@@ -150,15 +153,15 @@ export function ChampionsIntro({ data }: { data: ChampionsIntroData }) {
           />
         ))}
 
-        <div className="relative z-[6] mx-auto flex h-full max-w-md flex-col overflow-y-auto px-6 pt-16 pb-8">
+        <div className="relative z-[6] mx-auto flex h-full max-w-md flex-col overflow-y-auto overscroll-contain px-6 pt-14 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex flex-col items-start gap-1">
-            <div className="champ-slam mb-3">
-              <YearCrest year={data.year} size={112} variant="crest" tone="dark" label={`${title} crest`} />
+            <div className="champ-slam mb-2">
+              <YearCrest year={data.year} size={96} variant="crest" tone="dark" label={`${title} crest`} />
             </div>
             <p className="champ-rise text-xs font-semibold tracking-[0.2em] text-champion-lime uppercase [--d:3.1s]">
               SEES Games 2026 · {data.eventName}
             </p>
-            <h2 className="font-heading text-[5.5rem] leading-[0.92] font-bold text-champion-lime uppercase" aria-hidden>
+            <h2 className="font-heading text-[clamp(3.75rem,11vh,5.5rem)] leading-[0.92] font-bold text-champion-lime uppercase" aria-hidden>
               {title.split("").map((ch, i) => (
                 <span key={i} className="champ-drop" style={{ animationDelay: `${3.1 + i * 0.08}s` }}>
                   {ch === " " ? " " : ch}
@@ -181,13 +184,13 @@ export function ChampionsIntro({ data }: { data: ChampionsIntroData }) {
           </div>
 
           {data.faces.length > 0 && (
-            <div className="champ-rise -mx-6 mt-8 flex flex-col gap-3 [--d:4.5s]" aria-hidden>
+            <div className="champ-rise -mx-6 mt-6 flex flex-col gap-2.5 [--d:4.5s]" aria-hidden>
               <FaceRow faces={rowA} ring="border-champion-lime" />
               <FaceRow faces={rowB} ring="border-champion-deep" reverse />
             </div>
           )}
 
-          <div className="champ-rise mt-auto flex flex-col gap-3 pt-8 [--d:5s]">
+          <div className="champ-rise mt-auto flex flex-col gap-3 pt-6 [--d:5s]">
             <Link
               href="/champions/football"
               onClick={close}
@@ -229,11 +232,11 @@ function FaceRow({ faces, ring, reverse = false }: { faces: { name: string; phot
             key={i}
             src={f.photoUrl}
             alt=""
-            width={72}
-            height={72}
-            sizes="72px"
+            width={64}
+            height={64}
+            sizes="64px"
             loading="eager"
-            className={`size-[72px] shrink-0 rounded-full border-[3px] object-cover ${ring}`}
+            className={`size-16 shrink-0 rounded-full border-[3px] object-cover ${ring}`}
           />
         ))}
       </div>

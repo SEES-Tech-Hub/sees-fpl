@@ -584,3 +584,6 @@
   }
   .wrap-glow { animation: wrap-glow 2.4s ease-in-out infinite; }
 }
+
+/* The mobile dock stays hidden while the champions intro is up. */
+html[data-takeover] [data-dock] { visibility: hidden; }
