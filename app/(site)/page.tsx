@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { BrandLoader } from "@/components/brand/brand-loader";
+import { ChampionsBanner } from "@/components/champions/champions-banner";
 import { ChampionshipStrip } from "@/components/live/championship-strip";
 import { FantasyTicketStub } from "@/components/fantasy/ticket-stub";
 import { RaceShare } from "@/components/live/race-share";
@@ -32,6 +33,9 @@ export default function Home() {
           ],
         }}
       />
+      <Suspense fallback={null}>
+        <ChampionsBanner />
+      </Suspense>
       <Suspense fallback={<BrandLoader />}>
         <HomeContent />
       </Suspense>

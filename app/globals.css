@@ -434,3 +434,141 @@
     }
   }
 }
+
+/*
+  Football champions: the intro that greets readers and the highlights page
+  (components/champions). Year 4's lime and deep green from their crest, on a
+  night-pitch black. Fixed in both themes: the takeover is always dark.
+*/
+:root {
+  --champion-night: #070b05;
+  --champion-surface: #121c0c;
+  --champion-line: #2b3d1f;
+  --champion-lime: #9be15d;
+  --champion-deep: #3f7a12;
+  --champion-mint: #d9f5c0;
+  --champion-ink: #f4f7ef;
+  --champion-muted: #b9c4ad;
+  --ball-light: #ffffff;
+  --ball-mid: #e5e7eb;
+  --ball-shade: #5b6470;
+  --ball-panel: #111111;
+}
+@theme inline {
+  --color-champion-night: var(--champion-night);
+  --color-champion-surface: var(--champion-surface);
+  --color-champion-line: var(--champion-line);
+  --color-champion-lime: var(--champion-lime);
+  --color-champion-deep: var(--champion-deep);
+  --color-champion-mint: var(--champion-mint);
+  --color-champion-ink: var(--champion-ink);
+  --color-champion-muted: var(--champion-muted);
+}
+.ball-light { stop-color: var(--ball-light); }
+.ball-mid { stop-color: var(--ball-mid); }
+.ball-shade { stop-color: var(--ball-shade); }
+.ball-panel { fill: var(--ball-panel); }
+
+.champ-backdrop { background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--champion-deep) 45%, var(--champion-night)) 0%, var(--champion-night) 70%); }
+.champ-rays {
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--champion-lime) 14%, transparent) 0deg 8deg, transparent 8deg 24deg);
+  mask-image: radial-gradient(circle, black 0%, transparent 65%);
+}
+.champ-flash { background: radial-gradient(circle, var(--champion-lime) 0%, var(--champion-deep) 45%, transparent 75%); }
+.champ-shine {
+  background: linear-gradient(100deg, var(--champion-ink) 40%, var(--champion-lime) 50%, var(--champion-ink) 60%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.champ-glow { box-shadow: 0 0 0 0 color-mix(in oklab, var(--champion-lime) 60%, transparent); }
+
+@keyframes champ-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes champ-out { to { opacity: 0; visibility: hidden; } }
+@keyframes champ-orbit {
+  0%   { transform: translate3d(0, 70px, 0) scale(0.2); opacity: 0; z-index: 3; }
+  8%   { transform: translate3d(0, 0, 0) scale(0.5); opacity: 1; z-index: 3; }
+  30%  { transform: translate3d(32vw, -18vh, 0) scale(0.34); filter: blur(1.5px) brightness(0.7); z-index: 1; }
+  50%  { transform: translate3d(0, -30vh, 0) scale(0.2); filter: blur(2.5px) brightness(0.55); z-index: 1; }
+  70%  { transform: translate3d(-34vw, -13vh, 0) scale(0.62); filter: none; z-index: 3; }
+  86%  { transform: translate3d(-8vw, 8vh, 0) scale(1.1); z-index: 3; }
+  100% { transform: translate3d(0, 0, 0) scale(11); z-index: 3; }
+}
+@keyframes champ-spin { to { transform: rotate(360deg); } }
+@keyframes champ-shadow {
+  0%, 8% { transform: scale(0.5); opacity: 0.6; }
+  30%, 50% { transform: scale(0.25); opacity: 0.15; }
+  86% { transform: scale(1.1); opacity: 0.7; }
+  100% { opacity: 0; }
+}
+@keyframes champ-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes champ-ring { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(4.5); opacity: 0; } }
+@keyframes champ-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -4px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(2px, 3px); }
+}
+@keyframes champ-slam { 0% { transform: scale(3) rotate(-12deg); opacity: 0; } 60% { transform: scale(0.92) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes champ-drop { 0% { transform: translateY(-90px) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes champ-rise { 0% { transform: translateY(24px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes champ-shine-move { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
+@keyframes champ-rays-turn { to { transform: rotate(360deg); } }
+@keyframes champ-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--sway, 30px), 110vh, 0) rotate(720deg); }
+}
+@keyframes champ-slide { to { transform: translateX(-50%); } }
+@keyframes champ-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--champion-lime) 60%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+@keyframes champ-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes champ-kick { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes champ-grow { from { transform: scaleX(0); } to { transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .champ-overlay { animation: champ-in 300ms ease-out both; }
+  .champ-overlay[data-closing] { animation: champ-out 250ms ease-in forwards; }
+  .champ-stage { animation: champ-shake 380ms linear 2.95s both; }
+  .champ-orbit { animation: champ-orbit 2.6s cubic-bezier(0.45, 0, 0.55, 1) 0.3s both, champ-out 0.2s 2.9s forwards; }
+  .champ-orbit-shadow { animation: champ-shadow 2.6s cubic-bezier(0.45, 0, 0.55, 1) 0.3s both; }
+  .champ-spin { animation: champ-spin 0.45s linear infinite; }
+  .champ-flash { opacity: 0; animation: champ-flash 0.7s ease-out 2.85s both; }
+  .champ-ring { opacity: 0; animation: champ-ring 0.9s ease-out 2.9s both; }
+  .champ-ring-2 { animation-delay: 3.05s; }
+  .champ-slam {
+    animation: champ-slam 0.6s var(--ease-spring) both, champ-float 3.2s ease-in-out infinite;
+    animation-delay: var(--d, 3s), var(--d2, 4s);
+  }
+  .champ-drop { display: inline-block; animation: champ-drop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .champ-rise {
+    animation: champ-rise 0.55s var(--ease-out) both;
+    animation-delay: var(--d, 0s);
+  }
+  .champ-shine {
+    animation: champ-rise 0.55s var(--ease-out) both, champ-shine-move 3s ease-in-out infinite;
+    animation-delay: var(--d, 3.6s), var(--d2, 4.2s);
+  }
+  .champ-rays {
+    animation: champ-in 1s ease-out both, champ-rays-turn 40s linear infinite;
+    animation-delay: var(--d, 3s), var(--d, 3s);
+  }
+  .champ-confetti {
+    animation: champ-fall 3.2s linear infinite both;
+    animation-duration: var(--fall, 3.2s);
+    animation-delay: var(--delay, 3s);
+  }
+  .champ-track { animation: champ-slide 22s linear infinite; }
+  .champ-track-rev { animation-direction: reverse; }
+  .champ-pulse { animation: champ-pulse 1.6s ease-out 5.4s infinite; }
+  .champ-kick { animation: champ-kick 0.45s var(--ease-spring) both; }
+  .champ-bar { transform-origin: left; animation: champ-grow 0.9s var(--ease-out) both; }
+  @supports (animation-timeline: view()) {
+    .champ-bar { animation-timeline: view(); animation-range: entry 10% entry 80%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .champ-orbit, .champ-orbit-shadow, .champ-flash, .champ-ring, .champ-confetti { display: none; }
+  .champ-overlay { animation: champ-in 400ms ease-out both; }
+}
