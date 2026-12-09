@@ -6,6 +6,8 @@ import { ChampionshipStrip } from "@/components/live/championship-strip";
 import { FantasyTicketStub } from "@/components/fantasy/ticket-stub";
 import { RaceShare } from "@/components/live/race-share";
 import { HomeLive } from "@/components/live/home-live";
+import { TournamentOver } from "@/components/live/tournament-over";
+import { getFootballChampions } from "@/lib/live/champions";
 import { getFixtureCards } from "@/lib/live/fixture-cards";
 import { sharedChampionshipProgress, sharedMedalTable } from "@/lib/live/shared-results";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -45,7 +47,12 @@ export default function Home() {
 
 async function HomeContent() {
   await connection();
-  const [cards, medals, progress] = await Promise.all([getFixtureCards(), sharedMedalTable(), sharedChampionshipProgress()]);
+  const [cards, medals, progress, football] = await Promise.all([
+    getFixtureCards(),
+    sharedMedalTable(),
+    sharedChampionshipProgress(),
+    getFootballChampions().catch(() => null),
+  ]);
   const serverNow = requestTime();
   return (
     <HomeLive
@@ -55,6 +62,7 @@ async function HomeContent() {
       // Rendered with the rest of Home (inside its Suspense): a nested boundary
       // inside HomeLive (a client component) never got swapped in.
       fantasy={<FantasyTicketStub />}
+      finale={<TournamentOver rows={medals} progress={progress} now={serverNow} footballChampion={football?.year ?? null} />}
     />
   );
 }

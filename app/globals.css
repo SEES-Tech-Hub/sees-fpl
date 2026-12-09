@@ -572,3 +572,15 @@
   .champ-orbit, .champ-orbit-shadow, .champ-flash, .champ-ring, .champ-confetti { display: none; }
   .champ-overlay { animation: champ-in 400ms ease-out both; }
 }
+
+/* The end-of-games card on Home (components/live/tournament-over.tsx). */
+@keyframes slide-drift { from { scale: 1; } to { scale: 1.08; } }
+@keyframes wrap-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .slide-drift { animation: slide-drift 6.4s linear both; }
+  .wrap-rise {
+    animation: champ-rise 0.7s var(--ease-out) both;
+    animation-delay: var(--d, 0s);
+  }
+  .wrap-glow { animation: wrap-glow 2.4s ease-in-out infinite; }
+}

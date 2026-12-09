@@ -163,3 +163,4 @@
 - 2026-12-09: Football (women) final entered: Y3 0–0 Y5, Year 5 won 2–0 on penalties (gold Y5, silver Y3) (20261209175820).
 - 2026-12-09: Football (men) third place timeline fixed (entered late): Muiz's equaliser at ~38', whistle at 50', penalties in turn from Year 2 with the unrecorded Y2 miss; still Y2 1–1 Y3, Y3 4–2 on pens (20261209184930).
 - 2026-12-09: Football champions: a once-per-device intro takeover (ball orbit, crest, Year 4 confetti, squad marquee; Skip/Escape; reduced-motion still), a home banner and /champions/football highlights, all worked out from match events; Alvin named MVP.
+- 2026-12-09: Home: once nothing is live or still to come, a "That's a wrap" card replaces the next-match ticket: the festival photos fading behind a thank-you, the medal-table leader, and links to the final medal table and the football champions.

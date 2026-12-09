@@ -25,6 +25,11 @@ const PHOTOS: Record<string, SportPhoto> = {
   volleyball: { src: volleyball, position: "52% 30%" },
 };
 
+/** Every sport photo, for the end-of-games slideshow on Home. */
+export function allSportPhotos(): (SportPhoto & { sport: string })[] {
+  return Object.entries(PHOTOS).map(([sport, photo]) => ({ sport, ...photo }));
+}
+
 /** The photo for a sport (by slug, e.g. "football"), or null when it has none. */
 export function sportPhoto(slug: string): SportPhoto | null {
   return PHOTOS[slug] ?? null;
