@@ -8,7 +8,9 @@ services:
     region: frankfurt
     branch: main
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
-    startCommand: pnpm start:render
+    # node directly: through pnpm, Corepack downloaded pnpm on every start,
+    # adding about 10 s to each restart and deploy (9 Dec logs).
+    startCommand: node --max-old-space-size=400 node_modules/next/dist/bin/next start
     healthCheckPath: /api/health
     autoDeploy: false
     envVars:
