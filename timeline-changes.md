@@ -161,3 +161,4 @@
 - 2026-12-08: Share picture fetched once when the share drawer opens and handed straight to the share sheet (it timed out on Render's slow server); push sends now log their outcome ([push] in Render's logs) instead of failing silently.
 - 2026-12-09: render.yaml starts Next with node directly (Corepack was downloading pnpm on every restart); set the same Start Command in Render's settings.
 - 2026-12-09: Football (women) final entered: Y3 0–0 Y5, Year 5 won 2–0 on penalties (gold Y5, silver Y3) (20261209175820).
+- 2026-12-09: Football (men) third place timeline fixed (entered late): Muiz's equaliser at ~38', whistle at 50', penalties in turn from Year 2 with the unrecorded Y2 miss; still Y2 1–1 Y3, Y3 4–2 on pens (20261209184930).
