@@ -35,12 +35,15 @@ export function HomeLive({
   serverNow,
   championship,
   fantasy,
+  finale,
 }: {
   cards: FixtureCard[];
   serverNow: number;
   championship?: ReactNode;
   /** The fantasy stub on the next-match ticket (components/fantasy/ticket-stub.tsx). */
   fantasy?: ReactNode;
+  /** Shown when nothing is live or still to come: the games are over (components/live/tournament-over.tsx). */
+  finale?: ReactNode;
 }) {
   const { states, status } = useLiveFixtures(cards.map((c) => c.state));
   const stateOf = (c: FixtureCard) => states.get(c.id) ?? c.state;
@@ -80,7 +83,9 @@ export function HomeLive({
         </section>
       ) : next ? (
         <NextUp card={next} fantasy={fantasy} />
-      ) : null}
+      ) : (
+        finale
+      )}
 
       {championship}
 
