@@ -166,3 +166,4 @@
 - 2026-12-09: Home: once nothing is live or still to come, a "That's a wrap" card replaces the next-match ticket: the festival photos fading behind a thank-you, the medal-table leader, and links to the final medal table and the football champions.
 - 2026-12-09: Champions intro: no scrollbar on short screens (tighter layout, hidden scrollbar) and the mobile dock hidden while it plays.
 - 2026-12-10: Athletics 4×100m relay (men) cancelled; championship progress no longer counts an event whose fixtures are all cancelled (20261210084848).
+- 2026-12-10: Badminton (women) final: Y3 2–0 Y4 (11–9, 11–3); gold Y3, silver Y4, bronze Y5 (20261210155754).
