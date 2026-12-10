@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { festivalDay } from "./festival";
-import { lanePercent, progressLine, raceHeadline } from "./race";
+import { countEvents, lanePercent, progressLine, raceHeadline } from "./race";
 import type { MedalTableRow } from "./types";
 
 const FIRST = "2026-11-28T06:30:00Z"; // Sat 28 Nov, 7:30 am WAT
@@ -54,5 +54,22 @@ describe("race wording", () => {
     expect(lanePercent(rows[0], rows, progress)).toBe(81);
     expect(lanePercent(rows[0], rows, { ...progress, decided: 34 })).toBe(89);
     expect(lanePercent(rows[4], rows, progress)).toBeLessThan(lanePercent(rows[3], rows, progress));
+  });
+});
+
+describe("countEvents", () => {
+  it("leaves out events whose fixtures were all cancelled", () => {
+    const events = [
+      { id: "won", fixtureStatuses: ["full_time"] },
+      { id: "open", fixtureStatuses: ["scheduled"] },
+      { id: "cancelled", fixtureStatuses: ["cancelled"] },
+      { id: "no-fixtures", fixtureStatuses: [] },
+      { id: "partly", fixtureStatuses: ["cancelled", "scheduled"] },
+    ];
+    expect(countEvents(events, ["won"])).toEqual({ decided: 1, total: 4 });
+  });
+
+  it("still counts a cancelled event that has a gold", () => {
+    expect(countEvents([{ id: "a", fixtureStatuses: ["cancelled"] }], ["a"])).toEqual({ decided: 1, total: 1 });
   });
 });
