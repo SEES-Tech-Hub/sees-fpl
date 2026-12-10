@@ -12,7 +12,7 @@ import {
   toSetScore,
 } from "./results-rows";
 import type { EventStandingRow, MedalRow, MedalTableRow, RaceResultRow, SetScore } from "./types";
-import type { ChampionshipProgress } from "./race";
+import { countEvents, type ChampionshipProgress } from "./race";
 import type { ChampionshipRules } from "./championship-rules";
 
 // Live scores: results for every format except football's own table, and the
@@ -131,15 +131,18 @@ export const getChampionshipProgress = cache(async (): Promise<ChampionshipProgr
   const supabase = createPublicClient();
   const [golds, events, first, last] = await Promise.all([
     supabase.from("event_medals").select("event_id").eq("place", 1),
-    supabase.from("events").select("id", { count: "exact", head: true }),
+    supabase.from("events").select("id, fixtures ( status )"),
     supabase.from("fixtures").select("kickoff_at").not("kickoff_at", "is", null).order("kickoff_at", { ascending: true }).limit(1),
     supabase.from("fixtures").select("kickoff_at").not("kickoff_at", "is", null).order("kickoff_at", { ascending: false }).limit(1),
   ]);
   if (golds.error) queryFailed("medals", golds.error);
   if (events.error) queryFailed("events", events.error);
+  const counts = countEvents(
+    (events.data ?? []).map((e) => ({ id: e.id, fixtureStatuses: (e.fixtures ?? []).map((f) => f.status) })),
+    (golds.data ?? []).flatMap((g) => (g.event_id ? [g.event_id] : [])),
+  );
   return {
-    decided: new Set((golds.data ?? []).map((g) => g.event_id)).size,
-    total: events.count ?? 0,
+    ...counts,
     firstAt: first.data?.[0]?.kickoff_at ?? null,
     lastAt: last.data?.[0]?.kickoff_at ?? null,
   };

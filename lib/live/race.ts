@@ -7,12 +7,25 @@ import { formatWAT } from "@/lib/utils";
 export type ChampionshipProgress = {
   /** Events with a gold awarded. */
   decided: number;
-  /** Every event that awards medals. */
+  /** Every event that awards medals, less any cancelled outright. */
   total: number;
   /** The first and last scheduled matches, for "day 4 of 13". */
   firstAt: string | null;
   lastAt: string | null;
 };
+
+/**
+ * How many events are decided out of those still in the games. An event
+ * whose fixtures were all cancelled (and no gold given) isn't in the games
+ * any more, so it isn't counted.
+ */
+export function countEvents(events: { id: string; fixtureStatuses: string[] }[], goldEventIds: Iterable<string>) {
+  const golds = new Set(goldEventIds);
+  const counted = events.filter(
+    (e) => golds.has(e.id) || e.fixtureStatuses.length === 0 || e.fixtureStatuses.some((s) => s !== "cancelled"),
+  );
+  return { decided: counted.filter((e) => golds.has(e.id)).length, total: counted.length };
+}
 
 export const raceStarted = (rows: MedalTableRow[]) => rows.some((r) => r.points > 0);
 export const raceFinished = (p: ChampionshipProgress) => p.total > 0 && p.decided >= p.total;
