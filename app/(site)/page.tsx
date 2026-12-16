@@ -7,8 +7,8 @@ import { FantasyTicketStub } from "@/components/fantasy/ticket-stub";
 import { RaceShare } from "@/components/live/race-share";
 import { HomeLive } from "@/components/live/home-live";
 import { TournamentOver } from "@/components/live/tournament-over";
-import { getFootballChampions } from "@/lib/live/champions";
 import { getFixtureCards } from "@/lib/live/fixture-cards";
+import { getHodXi } from "@/lib/live/hod-xi";
 import { sharedChampionshipProgress, sharedMedalTable } from "@/lib/live/shared-results";
 import { JsonLd } from "@/components/seo/json-ld";
 import { siteBase, SITE_DESCRIPTION } from "@/lib/seo";
@@ -47,11 +47,11 @@ export default function Home() {
 
 async function HomeContent() {
   await connection();
-  const [cards, medals, progress, football] = await Promise.all([
+  const [cards, medals, progress, hodXi] = await Promise.all([
     getFixtureCards(),
     sharedMedalTable(),
     sharedChampionshipProgress(),
-    getFootballChampions().catch(() => null),
+    getHodXi().catch(() => null),
   ]);
   const serverNow = requestTime();
   return (
@@ -62,7 +62,7 @@ async function HomeContent() {
       // Rendered with the rest of Home (inside its Suspense): a nested boundary
       // inside HomeLive (a client component) never got swapped in.
       fantasy={<FantasyTicketStub />}
-      finale={<TournamentOver rows={medals} progress={progress} now={serverNow} footballChampion={football?.year ?? null} />}
+      finale={<TournamentOver rows={medals} progress={progress} now={serverNow} hodXi={hodXi?.xi.map(({ id, name, year, position, photoUrl, points }) => ({ id, name, year, position, photoUrl, points })) ?? null} />}
     />
   );
 }

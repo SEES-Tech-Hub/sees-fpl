@@ -587,3 +587,133 @@
 
 /* The mobile dock stays hidden while the champions intro is up. */
 html[data-takeover] [data-dock] { visibility: hidden; }
+
+/*
+  The SEES HOD XI reveal and page (components/hod-xi). Pitch green, mint and
+  amber from the brand guide, fixed in both themes: the reveal is always dark.
+  Players wear their year's colour (--team-yN). About 8 seconds:
+
+    0.0–1.0 s  floodlights sweep in, UNLEASHING blurs in letter by letter
+    1.0–2.0 s  THE SEES wipes in, HOD and XI slam down, the screen shakes
+    2.0–2.8 s  the title rises to the top, the pitch lines draw
+    2.7–5.5 s  the players fade up: keeper, then each line overlapping the last
+    5.6–7.2 s  the top scorer steps forward, everyone else dims
+    7.0 s on   confetti, then the button
+*/
+:root {
+  --xi-night: #011a14;
+  --xi-pitch: #013f31;
+  --xi-glow: #0b5e4a;
+  --xi-mint: #95fde2;
+  --xi-amber: #ffb703;
+  --xi-ink: #ffffff;
+  --xi-muted: #d8efe7;
+  --xi-line: #2f6b5a;
+  --xi-flood: #ffffec;
+}
+@theme inline {
+  --color-xi-night: var(--xi-night);
+  --color-xi-pitch: var(--xi-pitch);
+  --color-xi-glow: var(--xi-glow);
+  --color-xi-mint: var(--xi-mint);
+  --color-xi-amber: var(--xi-amber);
+  --color-xi-ink: var(--xi-ink);
+  --color-xi-muted: var(--xi-muted);
+  --color-xi-line: var(--xi-line);
+}
+.xi-backdrop { background: radial-gradient(ellipse at 50% 42%, var(--xi-glow) 0%, var(--xi-pitch) 45%, var(--xi-night) 100%); }
+.xi-stripes { background: repeating-linear-gradient(180deg, color-mix(in oklab, var(--xi-ink) 3%, transparent) 0 62px, transparent 62px 124px); }
+.xi-flood {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--xi-flood) 55%, transparent), color-mix(in oklab, var(--xi-mint) 10%, transparent) 55%, transparent 85%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  filter: blur(7px);
+  transform-origin: 50% 0;
+  mix-blend-mode: screen;
+  opacity: 0.32;
+}
+.xi-flood-l { transform: rotate(-20deg); }
+.xi-flood-r { transform: rotate(20deg); }
+.xi-sheen {
+  background: linear-gradient(100deg, var(--xi-mint) 38%, var(--xi-ink) 50%, var(--xi-mint) 62%);
+  background-size: 320% 100%;
+  background-position: 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.xi-card {
+  border: 1.5px solid var(--c);
+  background: linear-gradient(165deg, var(--c) 0%, color-mix(in oklab, var(--xi-pitch) 95%, transparent) 52%, var(--xi-night) 100%);
+  box-shadow: 0 0 14px -2px var(--c);
+}
+.xi-flash { background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--xi-ink) 90%, transparent), color-mix(in oklab, var(--xi-mint) 35%, transparent) 40%, transparent 72%); opacity: 0; }
+
+@keyframes xi-flood-l { 0% { transform: rotate(-58deg); opacity: 0; } 25% { opacity: 1; } 60% { transform: rotate(-8deg); opacity: 0.9; } 100% { transform: rotate(-20deg); opacity: 0.32; } }
+@keyframes xi-flood-r { 0% { transform: rotate(58deg); opacity: 0; } 25% { opacity: 1; } 60% { transform: rotate(8deg); opacity: 0.9; } 100% { transform: rotate(20deg); opacity: 0.32; } }
+@keyframes xi-shake { 0%, 100% { transform: none; } 15% { transform: translate(-7px, 4px); } 30% { transform: translate(6px, -5px); } 45% { transform: translate(-5px, -3px); } 60% { transform: translate(4px, 5px); } 80% { transform: translate(-2px, 2px); } }
+@keyframes xi-title-up { from { transform: translateY(var(--xi-drop, 30vh)) scale(2); } to { transform: none; } }
+@keyframes xi-blur-in { 0% { opacity: 0; filter: blur(14px); transform: translateY(-26px) scale(2.2); } 100% { opacity: 1; filter: none; transform: none; } }
+@keyframes xi-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes xi-slam { 0% { opacity: 0; filter: blur(8px); transform: scale(3.4); } 70% { opacity: 1; filter: none; transform: scale(0.93); } 100% { transform: none; } }
+@keyframes xi-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes xi-shock { 0% { transform: scale(0.2); opacity: 0.95; } 100% { transform: scale(6); opacity: 0; } }
+@keyframes xi-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes xi-fade-up { 0% { opacity: 0; transform: translateY(28px); } 100% { opacity: 1; transform: none; } }
+@keyframes xi-glow { 0% { box-shadow: 0 0 0 0 var(--c); } 45% { box-shadow: 0 0 22px 3px var(--c); } 100% { box-shadow: 0 0 14px -2px var(--c); } }
+@keyframes xi-star { 0%, 100% { transform: none; } 20%, 80% { transform: scale(1.32); } }
+@keyframes xi-dim { 0%, 100% { opacity: 1; } 20%, 80% { opacity: 0.18; } }
+@keyframes xi-tag { 0% { opacity: 0; transform: translate(-50%, 14px); } 22%, 78% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes xi-flash { 0% { opacity: 0; } 18% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes xi-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) rotateX(0); }
+  45% { opacity: 1; transform: translate(calc(var(--dx) * 0.7), var(--peak)) rotate(calc(var(--r) * 0.5)) rotateX(360deg); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) + var(--sx)), var(--dy)) rotate(var(--r)) rotateX(900deg); }
+}
+@keyframes xi-rain {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) rotateY(0); }
+  25% { transform: translate(var(--sx), 26vh) rotate(calc(var(--r) * 0.25)) rotateY(300deg); }
+  50% { transform: translate(calc(var(--sx) * -0.6), 52vh) rotate(calc(var(--r) * 0.5)) rotateY(600deg); }
+  75% { opacity: 1; transform: translate(calc(var(--sx) * 0.8), 78vh) rotate(calc(var(--r) * 0.75)) rotateY(900deg); }
+  100% { opacity: 0.2; transform: translate(0, 106vh) rotate(var(--r)) rotateY(1200deg); }
+}
+@keyframes xi-cta-shine { 0% { transform: translateX(-120%); } 40%, 100% { transform: translateX(120%); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .xi-overlay { animation: champ-in 300ms ease-out both; }
+  .xi-overlay[data-closing] { animation: champ-out 250ms ease-in forwards; }
+  .xi-stage { animation: xi-shake 0.45s linear 1.42s both; }
+  .xi-flood-l { animation: xi-flood-l 2.4s cubic-bezier(0.3, 0.6, 0.2, 1) 0.05s both; }
+  .xi-flood-r { animation: xi-flood-r 2.4s cubic-bezier(0.3, 0.6, 0.2, 1) 0.2s both; }
+  .xi-title { transform-origin: 50% 0; animation: xi-title-up 0.75s cubic-bezier(0.75, 0, 0.2, 1) 2.05s both; }
+  .xi-blur-in { display: inline-block; animation: xi-blur-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) both; }
+  .xi-wipe { display: inline-block; animation: xi-wipe 0.45s cubic-bezier(0.7, 0, 0.2, 1) 1s both; }
+  .xi-slam { display: inline-block; animation: xi-slam 0.42s cubic-bezier(0.3, 0, 0.2, 1) var(--d, 0s) both; }
+  .xi-title .xi-sheen { animation: xi-sheen 1.1s ease-in-out 1.85s both; }
+  .xi-shock { opacity: 0; animation: xi-shock 0.8s ease-out 1.45s both; }
+  .xi-rise { animation: champ-rise 0.55s var(--ease-out) var(--d, 0s) both; }
+  .xi-lines * { stroke-dasharray: 1; animation: xi-draw 1.1s ease-out 2.3s both; }
+  .xi-slot { animation: xi-fade-up 0.9s cubic-bezier(0.25, 0.8, 0.3, 1) var(--d, 0s) both; }
+  .xi-slot .xi-card { animation: xi-glow 1.2s ease-out calc(var(--d, 0s) + 0.35s) both; }
+  .xi-slot[data-dim] .xi-lift { animation: xi-dim 1.6s ease-in-out 5.6s both; }
+  .xi-slot[data-star] .xi-lift { animation: xi-star 1.6s cubic-bezier(0.5, 0, 0.3, 1) 5.6s both; }
+  .xi-tag { animation: xi-tag 1.6s ease-in-out 5.65s both; }
+  .xi-flash { animation: xi-flash 0.7s ease-out 7.05s both; }
+  .xi-cannon { animation-name: xi-burst; animation-fill-mode: both; }
+  .xi-rain { animation-name: xi-rain; animation-fill-mode: both; animation-timing-function: linear; }
+  .xi-cta::after { animation: xi-cta-shine 2.6s ease-in-out 8.2s infinite; }
+}
+.xi-bit { opacity: 0; will-change: transform; }
+.xi-tag { opacity: 0; transform: translate(-50%, 0); }
+.xi-cta { position: relative; overflow: hidden; }
+.xi-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, color-mix(in oklab, var(--xi-ink) 70%, transparent) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .xi-bit, .xi-shock, .xi-flash, .xi-tag { display: none; }
+  .xi-overlay { animation: champ-in 400ms ease-out both; }
+}

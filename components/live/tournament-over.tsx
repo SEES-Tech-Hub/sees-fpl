@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Trophy } from "lucide-react";
+import { ArrowRight, Sparkles, Trophy } from "lucide-react";
 import { YearCrest } from "@/components/brand/year-crest";
+import { HodXiLauncher } from "@/components/hod-xi/hod-xi-launcher";
+import type { RevealPlayer } from "@/components/hod-xi/hod-xi-reveal";
 import { festivalDay } from "@/lib/live/festival";
 import type { ChampionshipProgress } from "@/lib/live/race";
 import type { MedalTableRow } from "@/lib/live/types";
@@ -8,19 +10,20 @@ import { PhotoSlideshow } from "./photo-slideshow";
 
 // Home once the games are over, in place of the next-match ticket: the
 // festival's photos fading behind a thank-you, who topped the medal table,
-// and the way to the final standings and the football champions.
+// and the way to the final standings and the SEES HOD XI (the first tap
+// plays its reveal; after that it opens /hod-xi).
 
 export function TournamentOver({
   rows,
   progress,
   now,
-  footballChampion,
+  hodXi,
 }: {
   rows: MedalTableRow[];
   progress: ChampionshipProgress;
   now: number;
-  /** The football champions' year, when the final has been won. */
-  footballChampion: number | null;
+  /** The SEES HOD XI, once any football has been played. */
+  hodXi: RevealPlayer[] | null;
 }) {
   const leader = rows[0] && rows[0].points > 0 ? rows[0] : null;
   const allDecided = progress.total > 0 && progress.decided >= progress.total;
@@ -66,13 +69,13 @@ export function TournamentOver({
           >
             See the final medal table <ArrowRight className="size-4" aria-hidden />
           </Link>
-          {footballChampion && (
-            <Link
-              href="/champions/football"
+          {hodXi && hodXi.length > 0 && (
+            <HodXiLauncher
+              players={hodXi}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-foreground/30 px-5 font-semibold transition-colors hover:bg-brand-foreground/10"
             >
-              Football champions: Year {footballChampion}
-            </Link>
+              <Sparkles className="size-4 text-brand-light" aria-hidden /> See the SEES HOD XI
+            </HodXiLauncher>
           )}
         </div>
       </div>
