@@ -171,3 +171,4 @@
 - 2026-12-20: Lawn tennis singles: gold Faskid (Y5), bronze Feranmi (Y5); silver (Abbey) waits for the year; unplayed bracket fixtures cancelled (20261220210221).
 - 2026-12-20: Swimming relays (female 50m, male 50m, mixed 100m) cancelled: didn't hold (20261220210409).
 - 2026-12-20: HOD XI bench: six players (the best keeper left, then the best five outfield players in any position) as photo cards on /hod-xi, with a note for the tie on the last place.
+- 2026-12-20: Athletics: 100m (men) and 4×100m mixed medals; the sprints become men's events and the women's 100m/200m/400m are added (37 events); unplayed heats and finals cancelled; Mitchelle's and Amaka's medals wait for their years (20261220211449).
