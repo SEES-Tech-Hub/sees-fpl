@@ -10,11 +10,11 @@ import { teamColour } from "@/lib/design/team-colour";
 import { teamTone, type TeamId } from "@/lib/design/teams";
 import type { PlayerPosition } from "@/lib/fantasy/engine-types";
 import { getHodXi } from "@/lib/live/hod-xi";
-import { arrangeLine, type XiCandidate, type XiTie } from "@/lib/live/hod-xi-pick";
+import { arrangeLine, type XiCandidate } from "@/lib/live/hod-xi-pick";
 import { pageMeta } from "@/lib/seo";
 
 // The SEES HOD XI: the best fantasy scorer in each position, on a pitch and
-// line by line, with the bench and how any ties were settled
+// line by line, then the bench
 // (lib/live/hod-xi.ts). Home's button plays the reveal before the first visit.
 
 export const metadata = pageMeta({
@@ -45,7 +45,7 @@ async function HodXi() {
   await connection();
   const data = await getHodXi();
   if (!data || data.xi.length === 0) notFound();
-  const { xi, bench, ties } = data;
+  const { xi, bench } = data;
   const players = xi.map(({ id, name, year, position, photoUrl, points }) => ({ id, name, year, position, photoUrl, points }));
 
   return (
@@ -88,7 +88,6 @@ async function HodXi() {
         {bench.length > 0 && (
           <section className="flex flex-col gap-2.5">
             <h2 className="font-heading text-xl font-bold uppercase">Bench</h2>
-            <p className="-mt-1 text-sm text-muted-foreground">The best keeper left, then the best five outfield players, any position.</p>
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {bench.map((p) => (
                 <BenchCard key={p.id} player={p} />
@@ -97,23 +96,9 @@ async function HodXi() {
           </section>
         )}
 
-        {ties.length > 0 && (
-          <div className="flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-            {ties.map((t) => (
-              <p key={`${t.spot}-${t.picked}`}>{tieLine(t)}</p>
-            ))}
-          </div>
-        )}
       </div>
     </>
   );
-}
-
-function tieLine(t: XiTie) {
-  const spot = t.spot === "bench" ? "the last bench place" : "the spot";
-  return t.reason === "goals plus assists"
-    ? `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets ${spot} on goals plus assists.`
-    : `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets ${spot} because ${t.reason}.`;
 }
 
 function statLine(p: XiCandidate) {

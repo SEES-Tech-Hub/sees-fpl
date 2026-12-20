@@ -173,3 +173,4 @@
 - 2026-12-20: HOD XI bench: six players (the best keeper left, then the best five outfield players in any position) as photo cards on /hod-xi, with a note for the tie on the last place.
 - 2026-12-20: Athletics: 100m (men) and 4×100m mixed medals; the sprints become men's events and the women's 100m/200m/400m are added (37 events); unplayed heats and finals cancelled; Mitchelle's and Amaka's medals wait for their years (20261220211449).
 - 2026-12-20: Athletics: 400m (men) silver Emmanuel (Y5) and bronze Joshua (Y2), correcting two console entries (Manuel Y2, Oreofe Y3); women's 200m bronze Mitchelle (Y2), 400m silver Amaka (Y4) and bronze Mitchelle (Y2) (20261220212814).
+- 2026-12-20: /hod-xi: tie notes and the bench subtitle removed.
