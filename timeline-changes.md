@@ -168,3 +168,5 @@
 - 2026-12-10: Athletics 4×100m relay (men) cancelled; championship progress no longer counts an event whose fixtures are all cancelled (20261210084848).
 - 2026-12-10: Badminton (women) final: Y3 2–0 Y4 (11–9, 11–3); gold Y3, silver Y4, bronze Y5 (20261210155754).
 - 2026-12-16: SEES HOD XI: "See the SEES HOD XI" on Home's tournament-over card (in the Football champions slot) plays the "Unleashing the SEES HOD XI" reveal on first tap, then opens /hod-xi; the XI is the top fantasy scorer per position, worked out from player_match_stats.
+- 2026-12-20: Lawn tennis singles: gold Faskid (Y5), bronze Feranmi (Y5); silver (Abbey) waits for the year; unplayed bracket fixtures cancelled (20261220210221).
+- 2026-12-20: Swimming relays (female 50m, male 50m, mixed 100m) cancelled: didn't hold (20261220210409).
