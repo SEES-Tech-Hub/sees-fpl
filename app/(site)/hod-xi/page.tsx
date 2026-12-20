@@ -88,14 +88,10 @@ async function HodXi() {
         {bench.length > 0 && (
           <section className="flex flex-col gap-2.5">
             <h2 className="font-heading text-xl font-bold uppercase">Bench</h2>
-            <ul className="grid grid-cols-2 gap-2">
+            <p className="-mt-1 text-sm text-muted-foreground">The best keeper left, then the best five outfield players, any position.</p>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {bench.map((p) => (
-                <li key={p.id} className="rounded-xl border border-border bg-card px-3 py-2.5">
-                  <p className="truncate text-sm font-bold">{p.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {POSITION_NAME[p.position]} · Year {p.year} · {p.points} pts
-                  </p>
-                </li>
+                <BenchCard key={p.id} player={p} />
               ))}
             </ul>
           </section>
@@ -104,7 +100,7 @@ async function HodXi() {
         {ties.length > 0 && (
           <div className="flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-muted-foreground">
             {ties.map((t) => (
-              <p key={t.picked}>{tieLine(t)}</p>
+              <p key={`${t.spot}-${t.picked}`}>{tieLine(t)}</p>
             ))}
           </div>
         )}
@@ -114,9 +110,10 @@ async function HodXi() {
 }
 
 function tieLine(t: XiTie) {
+  const spot = t.spot === "bench" ? "the last bench place" : "the spot";
   return t.reason === "goals plus assists"
-    ? `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets the spot on goals plus assists.`
-    : `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets the spot because ${t.reason}.`;
+    ? `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets ${spot} on goals plus assists.`
+    : `${t.picked} and ${t.over} were level on ${t.points} points; ${t.picked} gets ${spot} because ${t.reason}.`;
 }
 
 function statLine(p: XiCandidate) {
@@ -125,6 +122,26 @@ function statLine(p: XiCandidate) {
     p.assists > 0 && `${p.assists} ${p.assists === 1 ? "assist" : "assists"}`,
   ].filter(Boolean);
   return bits.length ? bits.join(" · ") : POSITION_NAME[p.position];
+}
+
+function BenchCard({ player: p }: { player: XiCandidate }) {
+  const tone = teamTone[p.year as TeamId];
+  return (
+    <li className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3 text-center">
+      <span className="rounded-full p-[3px]" style={{ background: teamColour(p.year) }}>
+        <Face player={p} size={48} />
+      </span>
+      <span className="max-w-full truncate text-sm font-bold">{p.name}</span>
+      <span className="flex flex-wrap items-center justify-center gap-1.5">
+        <span className={`rounded-full px-2 py-0.5 text-xs font-bold text-team-foreground ${tone?.fill ?? "bg-muted"}`}>Year {p.year}</span>
+        <span className="text-xs text-muted-foreground">{POSITION_NAME[p.position]}</span>
+      </span>
+      <span className="font-heading text-xl leading-none font-bold">
+        {p.points}
+        <span className="text-xs font-normal text-muted-foreground"> pts</span>
+      </span>
+    </li>
+  );
 }
 
 function PlayerRow({ player: p }: { player: XiCandidate }) {
