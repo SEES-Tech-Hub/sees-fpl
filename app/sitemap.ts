@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/tables", 0.9, "hourly"),
     page("/sports", 0.8, "daily"),
     page("/fantasy", 0.8, "daily"),
+    page("/wrapped", 0.7, "weekly"),
     page("/fantasy/rankings", 0.6, "daily"),
     page("/fantasy/rules", 0.5, "weekly"),
     page("/privacy", 0.2, "yearly"),

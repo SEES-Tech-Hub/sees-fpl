@@ -7,6 +7,7 @@ import { FantasyTicketStub } from "@/components/fantasy/ticket-stub";
 import { RaceShare } from "@/components/live/race-share";
 import { HomeLive } from "@/components/live/home-live";
 import { TournamentOver } from "@/components/live/tournament-over";
+import { WrappedCard } from "@/components/wrapped/wrapped-card";
 import { getFixtureCards } from "@/lib/live/fixture-cards";
 import { getHodXi } from "@/lib/live/hod-xi";
 import { sharedChampionshipProgress, sharedMedalTable } from "@/lib/live/shared-results";
@@ -62,7 +63,12 @@ async function HomeContent() {
       // Rendered with the rest of Home (inside its Suspense): a nested boundary
       // inside HomeLive (a client component) never got swapped in.
       fantasy={<FantasyTicketStub />}
-      finale={<TournamentOver rows={medals} progress={progress} now={serverNow} hodXi={hodXi?.xi.map(({ id, name, year, position, photoUrl, points }) => ({ id, name, year, position, photoUrl, points })) ?? null} />}
+      finale={
+        <>
+          <WrappedCard />
+          <TournamentOver rows={medals} progress={progress} now={serverNow} hodXi={hodXi?.xi.map(({ id, name, year, position, photoUrl, points }) => ({ id, name, year, position, photoUrl, points })) ?? null} />
+        </>
+      }
     />
   );
 }
