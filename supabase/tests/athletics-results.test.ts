@@ -1,13 +1,14 @@
-// 20261220211449_athletics_results.sql: 100m men, the mixed relay, and the women's sprints.
+// 20261220211449_athletics_results.sql: 100m men, the mixed relay, and the women's sprints; then
+// 20261220212814_athletics_400m_and_women.sql: the 400m correction and the rest of the women's medals.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestDb, rerunMigration } from "./db";
+import { applyMigrationsAfter, createTestDb, rerunMigration } from "./db";
 
 const MIGRATION = "20261220211449_athletics_results.sql";
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await createTestDb();
+  db = await createTestDb(MIGRATION);
   // The 400m final as timed on the console: it must be left alone.
   await db.exec("set session_replication_role = replica;");
   await db.exec(`
@@ -88,4 +89,36 @@ describe("athletics results", () => {
     expect(rest.every((r) => r.status === "cancelled")).toBe(true);
     expect(rows.filter((r) => r.slug.endsWith("-women")).length).toBe(3);
   });
+});
+
+// Runs last: it brings the database up to date.
+describe("athletics 400m correction and the last women's medals", () => {
+  it("corrects the two 400m entries and completes the women's medals, safely twice", async () => {
+    await db.exec("set session_replication_role = replica;");
+    await db.exec(`
+      insert into public.race_entries (fixture_id, team_id, athlete_name, position, outcome)
+      select f.id, t.id, v.name, v.position, 'finished'
+      from (values ('Manuel', 2, 2), ('Oreofe', 3, 3)) as v(name, year, position)
+      join public.teams t on t.year = v.year, public.fixtures f join public.events e on e.id = f.event_id
+      where e.slug = 'athletics-400m' and f.stage = 'final';`);
+    await db.exec("set session_replication_role = origin;");
+    await applyMigrationsAfter(db, MIGRATION);
+    await rerunMigration(db, "20261220212814_athletics_400m_and_women.sql");
+
+    expect(await medals("athletics-400m")).toEqual([
+      ["gold", 5, "Demi"],
+      ["silver", 5, "Emmanuel"],
+      ["bronze", 2, "Joshua"],
+    ]);
+    expect(await medals("athletics-200m-women")).toEqual([
+      ["gold", 2, "Nimat"],
+      ["silver", 5, "Nezim"],
+      ["bronze", 2, "Mitchelle"],
+    ]);
+    expect(await medals("athletics-400m-women")).toEqual([
+      ["gold", 2, "Opeyemi"],
+      ["silver", 4, "Amaka"],
+      ["bronze", 2, "Mitchelle"],
+    ]);
+  }, 60_000);
 });

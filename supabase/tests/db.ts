@@ -15,18 +15,39 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = join(HERE, "..");
 
-export async function createTestDb(): Promise<PGlite> {
+/**
+ * A database with every migration, or only those up to and including `through`.
+ * A test that checks one migration's own result, or runs it twice, should stop
+ * there: later migrations may change the same data or the table's keys.
+ * applyMigrationsAfter() then brings the database up to date.
+ */
+export async function createTestDb(through?: string): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(readFileSync(join(HERE, "supabase-stubs.sql"), "utf8"));
+  const files = migrationFiles();
+  if (through && !files.includes(through)) throw new Error(`No migration called ${through}`);
+  await apply(db, through ? files.filter((f) => f <= through) : files);
+  return db;
+}
+
+/** Applies every migration after `file`, for a database made with createTestDb(file). */
+export async function applyMigrationsAfter(db: PGlite, file: string) {
+  await apply(db, migrationFiles().filter((f) => f > file));
+}
+
+function migrationFiles() {
+  return readdirSync(join(ROOT, "migrations")).filter((f) => f.endsWith(".sql")).sort();
+}
+
+async function apply(db: PGlite, files: string[]) {
   const dir = join(ROOT, "migrations");
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of files) {
     try {
       await db.exec(readFileSync(join(dir, file), "utf8"));
     } catch (e) {
       throw new Error(`Migration ${file} failed: ${(e as Error).message}`);
     }
   }
-  return db;
 }
 
 /** Applies one migration again, for "safe to run twice" checks. */

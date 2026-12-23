@@ -1,15 +1,15 @@
 // 20261205065617_badminton_men_final.sql: Y4 2–0 Y3 (15–10, 15–8); gold Y4, silver Y3, bronze Y5.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestDb, rerunMigration } from "./db";
+import { applyMigrationsAfter, createTestDb, rerunMigration } from "./db";
 
 const MIGRATION = "20261205065617_badminton_men_final.sql";
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await createTestDb();
-  await rerunMigration(db, MIGRATION);
-  await rerunMigration(db, MIGRATION);
+  db = await createTestDb(MIGRATION);
+  await rerunMigration(db, MIGRATION); // safe twice
+  await applyMigrationsAfter(db, MIGRATION);
 }, 180_000);
 
 afterAll(async () => {

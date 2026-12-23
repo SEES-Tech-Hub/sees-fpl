@@ -176,3 +176,4 @@
 - 2026-12-20: /hod-xi: tie notes and the bench subtitle removed.
 - 2026-12-20: Privacy page: Google user data section (scopes, use, storage, sharing, deletion, Limited Use), contact email, Render and Cloudflare as processors, security and changes sections; for Google's branding verification.
 - 2026-12-24: SEES HOD Games Wrapped: /wrapped, the Games in twelve cards told by the balls (full-screen player on phones, one long strip on laptops, share any card), and a card for it on Home.
+- 2026-12-24: Database tests: six stale files fixed. createTestDb(file) stops at one migration and applyMigrationsAfter() applies the rest, so later data updates don't break older tests; the 400m correction now has a test.
