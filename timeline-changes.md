@@ -175,3 +175,4 @@
 - 2026-12-20: Athletics: 400m (men) silver Emmanuel (Y5) and bronze Joshua (Y2), correcting two console entries (Manuel Y2, Oreofe Y3); women's 200m bronze Mitchelle (Y2), 400m silver Amaka (Y4) and bronze Mitchelle (Y2) (20261220212814).
 - 2026-12-20: /hod-xi: tie notes and the bench subtitle removed.
 - 2026-12-20: Privacy page: Google user data section (scopes, use, storage, sharing, deletion, Limited Use), contact email, Render and Cloudflare as processors, security and changes sections; for Google's branding verification.
+- 2026-12-24: SEES HOD Games Wrapped: /wrapped, the Games in twelve cards told by the balls (full-screen player on phones, one long strip on laptops, share any card), and a card for it on Home.

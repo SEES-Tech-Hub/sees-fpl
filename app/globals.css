@@ -717,3 +717,47 @@ html[data-takeover] [data-dock] { visibility: hidden; }
   .xi-bit, .xi-shock, .xi-flash, .xi-tag { display: none; }
   .xi-overlay { animation: champ-in 400ms ease-out both; }
 }
+
+/*
+  SEES HOD Games Wrapped (/wrapped, components/wrapped). Each card is a
+  picture; these are the pictures' own background colours, so a card's colour
+  runs on to the edges of the screen. Fixed in both themes.
+*/
+:root {
+  --wrap-green: #023e31;
+  --wrap-lime: #97db5b;
+  --wrap-pink: #ed70b1;
+  --wrap-sky: #38b8f1;
+  --wrap-violet: #a388f3;
+  --wrap-coral: #f87857;
+  --wrap-mint: #92f6dc;
+  --wrap-amber: #f8b204;
+  --wrap-ink: #0f0f0f;
+  --wrap-paper: #ffffff;
+  --wrap-night: #012e24;
+}
+@theme inline {
+  --color-wrap-green: var(--wrap-green);
+  --color-wrap-lime: var(--wrap-lime);
+  --color-wrap-pink: var(--wrap-pink);
+  --color-wrap-sky: var(--wrap-sky);
+  --color-wrap-violet: var(--wrap-violet);
+  --color-wrap-coral: var(--wrap-coral);
+  --color-wrap-mint: var(--wrap-mint);
+  --color-wrap-amber: var(--wrap-amber);
+  --color-wrap-ink: var(--wrap-ink);
+  --color-wrap-paper: var(--wrap-paper);
+  --color-wrap-night: var(--wrap-night);
+}
+/* The picture's top and bottom edges melt into the colour around it. */
+.wrap-card { mask-image: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent); }
+.wrap-track { transition: transform 420ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+.wrap-track[data-dragging] { transition: none; }
+/* The progress bar is the timer: when it fills, the next card comes in. */
+.wrap-fill { transform-origin: left; animation: wrap-fill 6s linear both; }
+.wrap-fill[data-held] { animation-play-state: paused; }
+@keyframes wrap-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .wrap-track { transition: none; }
+  .wrap-fill { animation: none; transform: none !important; }
+}
