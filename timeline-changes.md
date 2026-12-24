@@ -176,3 +176,4 @@
 - 2026-12-20: /hod-xi: tie notes and the bench subtitle removed.
 - 2026-12-20: Privacy page: Google user data section (scopes, use, storage, sharing, deletion, Limited Use), contact email, Render and Cloudflare as processors, security and changes sections; for Google's branding verification.
 - 2026-12-24: SEES HOD Games Wrapped: /wrapped, the Games in twelve cards told by the balls (full-screen player on phones, one long strip on laptops, share any card), and a card for it on Home.
+- 2026-12-24: When our server doesn't answer (502 and similar), the service worker shows a "Waking up" screen that opens the page once it's back, instead of Cloudflare's error page; its fonts and the offline page's are saved too.
