@@ -2,12 +2,14 @@
 //
 // It caches ONLY the app shell, never live data:
 //   - Page navigations always go to the network. If the network fails, the
-//     cached /offline page is shown instead. Page HTML is never cached, so a
-//     score can never be shown stale.
+//     cached /offline page is shown instead. If our server doesn't answer
+//     (Cloudflare or Render sends a gateway error), the cached /waking page
+//     is, and it opens the real page once the server is back. Page HTML is
+//     never cached, so a score can never be shown stale.
 //   - /_next/static/* files have a content hash in their name, so a cached copy
 //     is never out of date. They are served from the cache first, which makes
 //     repeat visits fast on poor signal.
-//   - The offline page, its CSS, JS and fonts, the manifest and the icons are
+//   - The offline and waking pages, their CSS, JS and fonts, the manifest and the icons are
 //     cached when the worker installs.
 //   - Everything else (Supabase data, auth, Realtime, server actions, RSC
 //     payloads, POSTs, other sites) is left alone: the browser handles it as
@@ -16,19 +18,27 @@
 // When you change what this file caches, bump SHELL_VERSION so phones drop the
 // old cache. Push handlers are at the bottom of this file.
 
-const SHELL_VERSION = "v3";
+const SHELL_VERSION = "v4";
 const SHELL_CACHE = `sees-shell-${SHELL_VERSION}`;
 const STATIC_CACHE = "sees-static";
 const STATIC_CACHE_LIMIT = 120;
 const OFFLINE_URL = "/offline";
+const WAKING_URL = "/waking";
+const FALLBACK_PAGES = [OFFLINE_URL, WAKING_URL];
+
+// Sent by Render or Cloudflare when our server is down, restarting or too
+// slow to answer. The app's own errors are 500s and have their own page.
+const SERVER_DOWN = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 
 const SHELL_URLS = [
-  OFFLINE_URL,
+  ...FALLBACK_PAGES,
   "/manifest.webmanifest",
   "/icons/icon.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
+  "/fonts/inter-normal-latin.woff2",
+  "/fonts/oswald-normal-latin.woff2",
 ];
 
 // Paths of the hashed build files a page needs (CSS, JS chunks, fonts).
@@ -41,19 +51,17 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(SHELL_CACHE);
       await cache.addAll(SHELL_URLS.map((url) => new Request(url, { cache: "reload" })));
 
-      // Cache what the offline page needs to render, so it is styled offline.
-      // These live in the shell cache, which is never trimmed.
-      const offline = await cache.match(OFFLINE_URL);
-      if (offline) {
-        const html = await offline.text();
-        const assets = [...new Set(html.match(STATIC_ASSET_PATTERN) ?? [])];
-        await Promise.all(
-          assets.map(async (path) => {
-            const response = await fetch(path);
-            if (response.ok) await cache.put(path, response);
-          }),
-        );
-      }
+      // Cache what those pages need to render, so they are styled without the
+      // server. These live in the shell cache, which is never trimmed.
+      const pages = await Promise.all(FALLBACK_PAGES.map((url) => cache.match(url)));
+      const html = (await Promise.all(pages.map((page) => page?.text() ?? ""))).join("");
+      const assets = [...new Set(html.match(STATIC_ASSET_PATTERN) ?? [])];
+      await Promise.all(
+        assets.map(async (path) => {
+          const response = await fetch(path);
+          if (response.ok) await cache.put(path, response);
+        }),
+      );
 
       await self.skipWaiting();
     })(),
@@ -85,7 +93,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkOrOfflinePage(event));
+    event.respondWith(networkOrFallbackPage(event));
     return;
   }
 
@@ -94,17 +102,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (SHELL_URLS.includes(url.pathname) && url.pathname !== OFFLINE_URL) {
+  if (SHELL_URLS.includes(url.pathname) && !FALLBACK_PAGES.includes(url.pathname)) {
     event.respondWith(shellFirst(request));
   }
   // Anything else: no respondWith, so the browser fetches it normally.
 });
 
-async function networkOrOfflinePage(event) {
+async function networkOrFallbackPage(event) {
   try {
-    const preloaded = await event.preloadResponse;
-    if (preloaded) return preloaded;
-    return await fetch(event.request);
+    const response = (await event.preloadResponse) ?? (await fetch(event.request));
+    if (!SERVER_DOWN.has(response.status)) return response;
+    return (await caches.match(WAKING_URL, { cacheName: SHELL_CACHE })) ?? response;
   } catch {
     const offline = await caches.match(OFFLINE_URL, { cacheName: SHELL_CACHE });
     return offline ?? Response.error();

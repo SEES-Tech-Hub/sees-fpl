@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         "/auth/",
         "/login",
         "/offline",
+        "/waking",
         "/fantasy/squad",
         "/fantasy/team",
         "/fantasy/transfers",
