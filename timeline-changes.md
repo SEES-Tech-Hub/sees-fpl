@@ -178,3 +178,4 @@
 - 2026-12-24: SEES HOD Games Wrapped: /wrapped, the Games in twelve cards told by the balls (full-screen player on phones, one long strip on laptops, share any card), and a card for it on Home.
 - 2026-12-24: Database tests: six stale files fixed. createTestDb(file) stops at one migration and applyMigrationsAfter() applies the rest, so later data updates don't break older tests; the 400m correction now has a test.
 - 2026-12-24: When our server doesn't answer (502 and similar), the service worker shows a "Waking up" screen that opens the page once it's back, instead of Cloudflare's error page; its fonts and the offline page's are saved too.
+- 2026-12-24: Wrapped on laptops: one card at a time filling the screen, like on phones (click the sides, arrows or arrow keys), instead of the side-by-side strip.

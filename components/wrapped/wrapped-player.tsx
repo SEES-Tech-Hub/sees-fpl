@@ -7,11 +7,14 @@ import { cn } from "@/lib/utils";
 import type { WrappedCardView, WrapTone } from "@/lib/wrapped/cards";
 import { prepareCard, shareCard } from "./share-card";
 
-// Wrapped, two ways. On phones and tablets, one card fills the screen at a
-// time: tap the sides or swipe, hold to pause, and each moves on by itself
-// after six seconds (the progress bar's animation is the timer; with reduced
-// motion nothing moves on by itself). On laptops, one long strip. The cards
-// touch, because the dotted line drawn on them runs from one to the next.
+// Wrapped: one card fills the screen at a time, on every size. Tap or click
+// the sides, swipe or use the arrow keys, hold to pause; each moves on by
+// itself after six seconds (the progress bar's animation is the timer; with
+// reduced motion nothing moves on by itself).
+//
+// The dotted line drawn on the cards runs from one to the next. From lg up a
+// card is narrower than the screen, so its paper grain and the line carry on
+// to the edges (.wrap-* in app/globals.css).
 //
 // The card you're on is in the address (#5), so coming back from a match
 // lands on the same card, and opening Wrapped again starts at the cover.
@@ -31,6 +34,9 @@ const TONE: Record<WrapTone, { bg: string; dark?: boolean }> = {
 const SWIPE_PX = 50;
 const TAP_PX = 8;
 const TAP_MS = 280;
+
+const ICON =
+  "pointer-events-auto flex size-11 items-center justify-center rounded-full transition-colors lg:size-12 lg:hover:bg-current/15";
 
 const MOVED = "wrapped:moved";
 const subscribe = (onChange: () => void) => {
@@ -66,17 +72,6 @@ function useCardIndex(count: number) {
 }
 
 export function WrappedPlayer({ cards }: { cards: WrappedCardView[] }) {
-  return (
-    <>
-      <Player cards={cards} />
-      <Strip cards={cards} />
-    </>
-  );
-}
-
-const isLaptop = () => window.matchMedia("(min-width: 64rem)").matches;
-
-function Player({ cards }: { cards: WrappedCardView[] }) {
   const last = cards.length - 1;
   const [index, go] = useCardIndex(cards.length);
   const [drag, setDrag] = useState<number | null>(null);
@@ -87,14 +82,14 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
 
   // Once a card has settled, get its picture ready for the share button.
   useEffect(() => {
-    if (index === 0 || isLaptop()) return;
+    if (index === 0) return;
     const timer = setTimeout(() => void prepareCard(pictures.current[index], index + 1).catch(() => {}), 500);
     return () => clearTimeout(timer);
   }, [index]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isLaptop() || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowRight") go(index + 1);
       else if (e.key === "ArrowLeft") go(index - 1);
     };
@@ -139,7 +134,7 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
   };
 
   return (
-    <div className="absolute inset-0 overflow-hidden select-none lg:hidden" role="group" aria-roledescription="carousel" aria-label="Wrapped cards">
+    <div className="absolute inset-0 wrap-stage overflow-hidden select-none" role="group" aria-roledescription="carousel" aria-label="Wrapped cards">
       <div
         className="wrap-track flex h-full"
         data-dragging={drag !== null ? "" : undefined}
@@ -155,19 +150,21 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${cards.length}`}
               className={cn(
-                "relative flex h-full w-full shrink-0 flex-col items-center justify-center gap-[clamp(0.75rem,3dvh,2rem)] px-0 pt-[4.5rem] pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+                "relative flex h-full w-full shrink-0 flex-col items-center justify-center gap-[clamp(0.75rem,3dvh,2rem)] px-0 pt-[4.5rem] pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:overflow-hidden",
                 tone.bg,
-                tone.dark ? "text-wrap-paper" : "text-wrap-ink",
+                tone.dark ? "wrap-grain-dark text-wrap-paper" : "wrap-grain-light text-wrap-ink",
               )}
             >
-              <p className="absolute top-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] left-4 font-heading text-[1.0625rem] font-semibold">SEES HOD Games Wrapped</p>
+              <p className="absolute top-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] left-4 font-heading text-[1.0625rem] font-semibold lg:top-11 lg:left-8 lg:text-xl">SEES HOD Games Wrapped</p>
               <div
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={settle}
-                className="flex w-full touch-none justify-center"
+                className="flex w-full touch-none justify-center lg:absolute lg:inset-0 lg:cursor-pointer lg:items-center"
               >
+                {i > 0 && <Dots side="left" dark={tone.dark} />}
+                {i < last && <Dots side="right" dark={tone.dark} />}
                 {/* eslint-disable-next-line @next/next/no-img-element -- shared as is, and already compressed */}
                 <img
                   ref={(el) => {
@@ -180,12 +177,12 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
                   draggable={false}
                   loading={i <= index + 2 ? "eager" : "lazy"}
                   fetchPriority={i === 0 ? "high" : "auto"}
-                  className="wrap-card block h-auto w-[min(100vw,calc((100dvh-11rem)*0.8))] [-webkit-touch-callout:none]"
+                  className="wrap-card block h-auto w-[min(100vw,calc((100dvh-11rem)*0.8))] lg:w-(--wrap-w) [-webkit-touch-callout:none]"
                 />
               </div>
-              <div className="flex w-full max-w-md gap-2.5 px-5">
+              <div className="flex w-full max-w-md gap-2.5 px-5 lg:absolute lg:right-8 lg:bottom-8 lg:w-auto lg:max-w-[calc(50vw-var(--wrap-w)/2-2.5rem)] lg:px-0">
                 {i === 0 ? (
-                  <button type="button" onClick={() => go(1)} className="flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-xl bg-highlight text-lg font-bold text-wrap-ink">
+                  <button type="button" onClick={() => go(1)} className="flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-xl bg-highlight text-lg font-bold text-wrap-ink transition-transform lg:px-6 lg:text-base lg:hover:-translate-y-0.5">
                     Start <ArrowRight className="size-5" aria-hidden />
                   </button>
                 ) : (
@@ -193,11 +190,11 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
                     {card.link ? (
                       <CardLink card={card} className="min-h-13 flex-1" />
                     ) : (
-                      <button type="button" onClick={() => go(0)} className="flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-xl bg-wrap-green font-semibold text-wrap-paper">
+                      <button type="button" onClick={() => go(0)} className="flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-xl bg-wrap-green font-semibold text-wrap-paper transition-transform lg:px-5 lg:hover:-translate-y-0.5">
                         <RotateCcw className="size-4" aria-hidden /> Watch it again
                       </button>
                     )}
-                    <button type="button" onClick={share} aria-label="Share this card" className="flex min-h-13 w-13 items-center justify-center rounded-xl border-2 border-current">
+                    <button type="button" onClick={share} aria-label="Share this card" className="flex min-h-13 w-13 items-center justify-center rounded-xl border-2 border-current lg:hidden">
                       <Share className="size-5" aria-hidden />
                     </button>
                   </>
@@ -210,11 +207,11 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
 
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-3.5 top-[max(0.875rem,env(safe-area-inset-top))] transition-colors duration-300",
+          "pointer-events-none absolute inset-x-3.5 top-[max(0.875rem,env(safe-area-inset-top))] bottom-8 transition-colors duration-300 lg:inset-x-8 lg:top-5 lg:delay-150 lg:duration-150",
           dark ? "text-wrap-paper" : "text-wrap-ink",
         )}
       >
-        <div className="flex gap-1" aria-hidden>
+        <div className="flex gap-1 lg:gap-1.5" aria-hidden>
           {cards.map((card, i) => (
             <span key={card.src} className="relative h-1 flex-1 overflow-hidden rounded-full bg-current/25">
               <span
@@ -228,9 +225,28 @@ function Player({ cards }: { cards: WrappedCardView[] }) {
             </span>
           ))}
         </div>
-        <Link href="/" aria-label="Close Wrapped" className="pointer-events-auto absolute top-2 -right-1.5 flex size-11 items-center justify-center">
-          <X className="size-6" aria-hidden />
-        </Link>
+        <div className="absolute top-2 -right-1.5 flex lg:top-3.5 lg:-right-3">
+          {index > 0 && (
+            <button type="button" onClick={share} aria-label="Share this card" className={cn(ICON, "hidden lg:flex")}>
+              <Share className="size-5.5" aria-hidden />
+            </button>
+          )}
+          <Link href="/" aria-label="Close Wrapped" className={ICON}>
+            <X className="size-6" aria-hidden />
+          </Link>
+        </div>
+        <div className="absolute bottom-0 -left-3 hidden gap-1 lg:flex">
+          {index > 0 && (
+            <button type="button" onClick={() => go(index - 1)} aria-label="Previous card" className={ICON}>
+              <ArrowLeft className="size-6" aria-hidden />
+            </button>
+          )}
+          {index > 0 && index < last && (
+            <button type="button" onClick={() => go(index + 1)} aria-label="Next card" className={ICON}>
+              <ArrowRight className="size-6" aria-hidden />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -242,92 +258,21 @@ function CardLink({ card, className }: { card: WrappedCardView; className?: stri
     <Link
       href={card.link.href}
       className={cn(
-        "flex items-center justify-center gap-2.5 rounded-xl px-4 font-semibold",
+        "flex items-center justify-center gap-2.5 rounded-xl px-4 font-semibold transition-transform lg:px-5 lg:py-2.5 lg:text-[0.9375rem] lg:leading-tight lg:hover:-translate-y-0.5",
         TONE[card.tone].dark ? "bg-highlight text-wrap-ink" : "bg-wrap-green text-wrap-paper",
         className,
       )}
     >
-      {card.link.label} <ArrowRight className="size-4" aria-hidden />
+      {card.link.label} <ArrowRight className="size-4 shrink-0" aria-hidden />
     </Link>
   );
 }
 
-function Strip({ cards }: { cards: WrappedCardView[] }) {
-  const strip = useRef<HTMLUListElement>(null);
-  const pictures = useRef<(HTMLImageElement | null)[]>([]);
-
-  const move = useCallback((by: 1 | -1) => {
-    const el = strip.current;
-    const width = el?.firstElementChild?.getBoundingClientRect().width;
-    if (!el || !width) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // To the next card's edge, however far the reader has scrolled by hand.
-    const at = el.scrollLeft / width;
-    const to = by > 0 ? Math.floor(at + 0.05) + 1 : Math.ceil(at - 0.05) - 1;
-    el.scrollTo({ left: to * width, behavior: calm ? "auto" : "smooth" });
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!isLaptop() || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      e.preventDefault();
-      move(e.key === "ArrowRight" ? 1 : -1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [move]);
-
-  const round = "flex size-12 items-center justify-center rounded-full border-2 border-wrap-paper transition-colors hover:bg-wrap-paper hover:text-wrap-green";
+/** The dotted line between a card's edge and the screen's, from lg up. Cards all meet it at the same height. */
+function Dots({ side, dark }: { side: "left" | "right"; dark?: boolean }) {
   return (
-    <div className="absolute inset-0 hidden flex-col justify-center gap-7 overflow-y-auto bg-wrap-night py-6 text-wrap-paper lg:flex">
-      <div className="flex items-center justify-between px-12">
-        <p className="font-heading text-[2.5rem] leading-tight font-bold">
-          SEES HOD Games <span className="inline-block -rotate-2 bg-highlight px-3.5 pb-1 text-wrap-green">Wrapped</span>
-        </p>
-        <div className="flex gap-3">
-          <button type="button" onClick={() => move(-1)} aria-label="Previous card" className={round}>
-            <ArrowLeft className="size-5" aria-hidden />
-          </button>
-          <button type="button" onClick={() => move(1)} aria-label="Next card" className={round}>
-            <ArrowRight className="size-5" aria-hidden />
-          </button>
-          <Link href="/" aria-label="Close Wrapped" className={cn(round, "ml-3")}>
-            <X className="size-5" aria-hidden />
-          </Link>
-        </div>
-      </div>
-      <ul ref={strip} className="flex shrink-0 overflow-x-auto [scrollbar-width:none]">
-        {cards.map((card, i) => (
-          <li key={card.src} className="flex w-[clamp(20rem,calc((100dvh-14rem)*0.8),33rem)] shrink-0 flex-col">
-            {/* eslint-disable-next-line @next/next/no-img-element -- shared as is, and already compressed */}
-            <img
-              ref={(el) => {
-                pictures.current[i] = el;
-              }}
-              src={card.src}
-              alt={card.alt}
-              width={1080}
-              height={1350}
-              // The same first three the phone player loads, so neither view fetches extra.
-              loading={i < 3 ? "eager" : "lazy"}
-              className={cn("block h-auto w-full", TONE[card.tone].bg)}
-            />
-            <div className="flex gap-2 px-4 pt-4">
-              {card.link && <CardLink card={{ ...card, tone: "green" }} className="min-h-11 flex-1 text-sm" />}
-              <button
-                type="button"
-                onPointerEnter={() => void prepareCard(pictures.current[i], i + 1).catch(() => {})}
-                onClick={() => shareCard(pictures.current[i], i + 1)}
-                aria-label={`Share card ${i + 1}`}
-                className="flex size-11 items-center justify-center rounded-xl border-2 border-wrap-paper/60 hover:border-wrap-paper"
-              >
-                <Share className="size-4" aria-hidden />
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <svg aria-hidden className={cn("wrap-dots", side === "left" ? "wrap-dots-left" : "wrap-dots-right", dark ? "text-highlight" : "text-wrap-green")}>
+      <line x1={side === "left" ? "100%" : "0"} x2={side === "left" ? "0" : "100%"} />
+    </svg>
   );
 }

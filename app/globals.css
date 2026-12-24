@@ -753,6 +753,30 @@ html[data-takeover] [data-dock] { visibility: hidden; }
 .wrap-card { mask-image: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent); }
 .wrap-track { transition: transform 420ms cubic-bezier(0.22, 0.8, 0.3, 1); }
 .wrap-track[data-dragging] { transition: none; }
+.wrap-dots { display: none; }
+@media (min-width: 64rem) {
+  /* A card is as tall as the screen, leaving room for the buttons beside it. */
+  .wrap-stage { --wrap-w: min(80dvh, 100vw - 500px); }
+  /* The pictures' own paper grain, to the edges of the screen. */
+  .wrap-grain-light { background-image: url("/photos/wrapped/grain-light.webp"); background-size: 456px; }
+  .wrap-grain-dark { background-image: url("/photos/wrapped/grain-dark.webp"); background-size: 456px; }
+  .wrap-stage .wrap-card { mask-image: linear-gradient(90deg, transparent, black 12px, black calc(100% - 12px), transparent); }
+  /* Sizes are shares of the picture's 1080 px: 12 px dots, 28 px apart, 600 px down. */
+  .wrap-dots {
+    display: block;
+    position: absolute;
+    top: calc(50% - var(--wrap-w) * 0.0694);
+    width: 50vw;
+    height: 1px;
+    overflow: visible;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: calc(var(--wrap-w) * 0.0111);
+    stroke-dasharray: 0 calc(var(--wrap-w) * 0.0259);
+  }
+  .wrap-dots-left { right: calc(50% + var(--wrap-w) / 2); }
+  .wrap-dots-right { left: calc(50% + var(--wrap-w) / 2); }
+}
 /* The progress bar is the timer: when it fills, the next card comes in. */
 .wrap-fill { transform-origin: left; animation: wrap-fill 6s linear both; }
 .wrap-fill[data-held] { animation-play-state: paused; }
