@@ -21,6 +21,8 @@ beforeAll(async () => {
     begin
       select f.id into v_fixture from public.fixtures f join public.events e on e.id = f.event_id
       where e.slug = 'athletics-100m' and f.stage = 'final';
+      -- The race decides it here, not the organisers' placings.
+      delete from public.event_placings where event_id = (select event_id from public.fixtures where id = v_fixture);
       update public.fixtures set status = 'full_time' where id = v_fixture;
       insert into public.race_entries (fixture_id, team_id, athlete_name, outcome, position)
       select v_fixture, t.id, a.name, 'finished', a.pos
@@ -65,8 +67,8 @@ describe("medal wins", () => {
     const wins = medalWinsByTeam(medals.map(toMedalRow).filter((m) => m !== null), await catalogue());
     const { rows } = await db.query<{ id: string }>("select id from public.teams where year = 3");
     const year3 = wins[rows[0].id].map((w) => `${w.medal} ${w.label}${w.athleteName ? ` (${w.athleteName})` : ""}`);
-    expect(year3).toContain("gold Athletics · 100m (Seun)");
-    expect(year3).toContain("bronze Athletics · 100m (Kemi)");
+    expect(year3).toContain("gold Athletics · 100m (men) (Seun)");
+    expect(year3).toContain("bronze Athletics · 100m (men) (Kemi)");
     expect(year3).toContain("bronze Board Games · Connect Four");
     expect(wins[rows[0].id].every((w) => w.sportSlug !== null)).toBe(true);
   });

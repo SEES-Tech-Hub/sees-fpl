@@ -13,7 +13,7 @@ type Row = { year: number; display_name: string; position: string; price_tenths:
 let db: PGlite;
 // Loading every migration takes a few seconds, longer when all test files run at once.
 beforeAll(async () => {
-  db = await createTestDb();
+  db = await createTestDb(MIGRATION);
 }, 60_000);
 afterAll(async () => {
   await db.close();

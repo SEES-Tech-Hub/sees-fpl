@@ -2,13 +2,16 @@
 // organisers' placings.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestDb, rerunMigration } from "./db";
+import { applyMigrationsAfter, createTestDb, rerunMigration } from "./db";
+
+const MIGRATION = "20261203071121_ludo_monopoly_placings.sql";
 
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await createTestDb();
-  await rerunMigration(db, "20261203071121_ludo_monopoly_placings.sql");
+  db = await createTestDb(MIGRATION);
+  await rerunMigration(db, MIGRATION); // safe twice
+  await applyMigrationsAfter(db, MIGRATION);
 }, 180_000);
 
 afterAll(async () => {
