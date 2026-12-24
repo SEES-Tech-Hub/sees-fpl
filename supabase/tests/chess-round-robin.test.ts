@@ -202,12 +202,15 @@ describe("Draughts placings and Scrabble results", () => {
   });
 
   it("enters the last Scrabble matches only once", async () => {
-    await rerunMigration(db, "20261202164604_scrabble_final.sql");
-    const { rows } = await db.query<{ n: number }>(`
+    const file = "20261202164604_scrabble_final.sql";
+    const then = await createTestDb(file);
+    await rerunMigration(then, file);
+    const { rows } = await then.query<{ n: number }>(`
       select count(*)::int as n from public.match_events m join public.fixtures f on f.id = m.fixture_id
       join public.events e on e.id = f.event_id where e.slug = 'board-games-scrabble' and m.type = 'full_time' and m.voided_at is null`);
+    await then.close();
     expect(rows[0].n).toBe(10);
-  });
+  }, 120_000);
 });
 
 describe("eFootball as played", () => {
@@ -270,9 +273,9 @@ describe("Free Fire", () => {
 });
 
 describe("Call of Duty Mobile and Mortal Kombat placings", () => {
-  const medals = async (slug: string) =>
+  const medals = async (slug: string, on = db) =>
     (
-      await db.query<{ medal: string; year: number; athlete: string | null }>(
+      await on.query<{ medal: string; year: number; athlete: string | null }>(
         `select m.medal, t.year, m.athlete_name as athlete from public.event_medals m
          join public.events e on e.id = m.event_id join public.teams t on t.id = m.team_id
          where e.slug = $1 order by m.place`,
@@ -288,14 +291,17 @@ describe("Call of Duty Mobile and Mortal Kombat placings", () => {
   });
 
   it("cancels their unplayed fixtures, and is safe to run twice", async () => {
-    await rerunMigration(db, "20261130090922_codm_mk_men_placings.sql");
-    await rerunMigration(db, "20261130093941_mk_men_placings_fix.sql");
-    const { rows } = await db.query<{ n: number }>(`
+    const fix = "20261130093941_mk_men_placings_fix.sql";
+    const then = await createTestDb(fix);
+    await rerunMigration(then, "20261130090922_codm_mk_men_placings.sql");
+    await rerunMigration(then, fix);
+    const { rows } = await then.query<{ n: number }>(`
       select count(*)::int as n from public.fixtures f join public.events e on e.id = f.event_id
       where e.slug in ('mobile-games-codm', 'mortal-kombat-men') and f.status <> 'cancelled'`);
     expect(rows[0].n).toBe(0);
-    expect(await medals("mortal-kombat-men")).toEqual(["gold Y3 Fiyin", "silver Y2", "bronze Y5 Rahman"]);
-  });
+    expect(await medals("mortal-kombat-men", then)).toEqual(["gold Y3 Fiyin", "silver Y2", "bronze Y5 Rahman"]);
+    await then.close();
+  }, 120_000);
 });
 
 describe("basketball walkover Y1 v Y2", () => {
